@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 全國圍棋公開錦標賽 - 線上報名系統</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Serif TC for Zen elegance -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        go: {
+                            black: '#1A1A1A',
+                            white: '#FDFBF7',
+                            wood: '#D4A373',
+                            woodlight: '#FAEDCD',
+                            wooddark: '#A97142',
+                            slate: '#2C3539',
+                            gold: '#C5A059'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        sans: ['"Noto Sans TC"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #F8F6F0;
+            color: #2C3539;
+        }
+        .title-serif {
+            font-family: 'Noto Serif TC', serif;
+        }
+        .go-grid-pattern {
+            background-size: 30px 30px;
+            background-image: linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-go-wood selection:text-white">
+
+    <nav class="sticky top-0 z-50 bg-go-black/95 text-go-white shadow-md backdrop-blur-md border-b border-go-gold/30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('info')">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-gray-100 to-gray-300 flex items-center justify-center shadow-inner border border-gray-400 text-go-black">
+                        <div class="w-6 h-6 rounded-full bg-go-black shadow-md flex items-center justify-center">
+                            <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="title-serif text-lg sm:text-xl font-bold tracking-wider text-go-white block leading-tight">2026 全國圍棋公開錦標賽</span>
+                        <span class="text-xs text-go-gold tracking-widest block font-serif">NATIONAL GO CHAMPIONSHIP</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <button onclick="switchTab('info')" id="nav-info-btn" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 bg-go-wood text-white shadow">
+                        <i class="fa-solid fa-circle-info mr-1"></i> 比賽簡章
+                    </button>
+                    <button onclick="switchTab('register')" id="nav-reg-btn" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-gray-800 text-gray-300">
+                        <i class="fa-solid fa-pen-nib mr-1"></i> 我要報名
+                    </button>
+                    <button onclick="openAdminAuthModal()" id="nav-admin-btn" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-gray-800 text-gray-300 border border-gray-700">
+                        <i class="fa-solid fa-lock mr-1"></i> 主辦後台
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow">
+        
+        <div class="relative bg-go-black text-white overflow-hidden py-12 sm:py-16 border-b-4 border-go-wood">
+            <div class="absolute inset-0 opacity-10 go-grid-pattern pointer-events-none"></div>
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                    <div class="md:col-span-8 text-center md:text-left space-y-4">
+                        <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-go-gold/20 border border-go-gold/40 text-go-gold text-xs sm:text-sm font-medium">
+                            <i class="fa-solid fa-trophy"></i>
+                            <span>2026 年度圍棋盛事・手談論道</span>
+                        </div>
+                        <h1 class="title-serif text-3xl sm:text-5xl font-black text-go-white tracking-wide leading-tight">
+                            2026 全國圍棋公開錦標賽
+                        </h1>
+                        <p class="text-gray-300 text-sm sm:text-base max-w-2xl leading-relaxed font-light">
+                            以棋會友，展現精湛棋藝！全台各段位與級位選手大聚會，爭奪最高榮譽與豐富獎金獎品。
+                        </p>
+                        <div class="pt-2 flex flex-wrap gap-4 justify-center md:justify-start text-xs sm:text-sm">
+                            <div class="bg-gray-800/80 px-4 py-2 rounded-lg border border-gray-700 flex items-center space-x-2">
+                                <i class="fa-solid fa-clock text-go-gold"></i>
+                                <span>報名截止：<strong class="text-white font-bold">2026年10月31日 23:59</strong></span>
+                            </div>
+                            <div class="bg-gray-800/80 px-4 py-2 rounded-lg border border-gray-700 flex items-center space-x-2">
+                                <i class="fa-solid fa-calendar-check text-go-gold"></i>
+                                <span>比賽日期：<strong class="text-white font-bold">2026年11月15日 (日)</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:col-span-4 flex justify-center">
+                        <div class="relative w-60 h-60 sm:w-64 sm:h-64 rounded-2xl p-4 bg-gradient-to-b from-amber-200 to-amber-400 shadow-2xl border-4 border-amber-600 flex flex-col justify-between transform rotate-2 hover:rotate-0 transition-transform duration-300">
+                            <div class="absolute inset-2 border border-amber-800/40 rounded-xl go-grid-pattern flex items-center justify-center">
+                                <div class="relative w-full h-full">
+                                    <div class="absolute top-10 left-12 w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 via-black to-black shadow-lg flex items-center justify-center border border-gray-600">
+                                        <div class="w-3 h-3 rounded-full bg-white/20"></div>
+                                    </div>
+                                    <div class="absolute top-20 left-24 w-10 h-10 rounded-full bg-gradient-to-br from-white via-gray-100 to-gray-300 shadow-lg flex items-center justify-center border border-gray-300">
+                                        <div class="w-3 h-3 rounded-full bg-white/80"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="relative z-10 text-center bg-go-black/85 text-go-white py-2 px-3 rounded-lg backdrop-blur-sm border border-go-gold/30">
+                                <p class="title-serif text-sm font-bold text-go-gold">總獎金高達 NT$ 300,000</p>
+                                <p class="text-xs text-gray-300">附贈高級水晶獎盃與頂級雲子圍棋</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-info" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+            
+            <!-- 大會競賽資訊卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200/80 hover:shadow-md transition">
+                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-go-wooddark flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-location-dot"></i>
+                    </div>
+                    <h3 class="title-serif text-lg font-bold text-gray-900 mb-2">比賽時間與地點</h3>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                        <strong>地點：</strong>臺北市立體育館 4 樓 (臺北市松山區南京東路4段10號)<br>
+                        <strong>日期：</strong>2026年11月15日 (星期日)<br>
+                        <strong>時間：</strong>08:00 - 08:50 報到 / 09:00 開賽
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200/80 hover:shadow-md transition">
+                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-go-wooddark flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-ticket"></i>
+                    </div>
+                    <h3 class="title-serif text-lg font-bold text-gray-900 mb-2">報名費用與資格</h3>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                        <strong>報名費：</strong>每人 NT$ 600 元 (含午餐餐盒、紀念品)<br>
+                        <strong>對象：</strong>全國圍棋愛好者（依照棋力等級精準分組）<br>
+                        <strong>截止：</strong>2026年10月31日 23:59 止
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200/80 hover:shadow-md transition">
+                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-go-wooddark flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-building-columns"></i>
+                    </div>
+                    <h3 class="title-serif text-lg font-bold text-gray-900 mb-2">主辦與聯絡單位</h3>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                        <strong>主辦單位：</strong>中華民國圍棋推廣協會<br>
+                        <strong>協辦單位：</strong>臺北市圍棋棋院、黑白手談會<br>
+                        <strong>聯絡電話：</strong>(02) 2345-6789<br>
+                        <strong>Email：</strong>service@gocompetition.tw
+                    </p>
+                </div>
+            </div>
+
+            <!-- 詳細的各組獎勵與獎品清單 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
+                <div class="bg-go-black px-6 py-4 text-white flex justify-between items-center border-b border-go-gold/30">
+                    <h2 class="title-serif text-xl font-bold flex items-center">
+                        <i class="fa-solid fa-award text-go-gold mr-3"></i> 各組獎勵與榮譽獎品明細
+                    </h2>
+                    <span class="text-xs bg-go-gold/20 text-go-gold px-3 py-1 rounded-full border border-go-gold/30">賽事總獎金 NT$300,000</span>
+                </div>
+                <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    
+                    <!-- 高段組獎項 -->
+                    <div class="rounded-xl border border-amber-200 bg-gradient-to-b from-amber-50/80 to-white p-5 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="title-serif font-bold text-lg text-gray-900">高段組 (6-7段)</h3>
+                                <span class="px-2 py-0.5 text-xs bg-amber-200 text-amber-900 font-bold rounded">競技組</span>
+                            </div>
+                            <ul class="text-xs text-gray-700 space-y-2 leading-relaxed">
+                                <li><strong class="text-amber-800">冠軍：</strong>獎金 NT$ 30,000 + 頂級特製水晶獎盃 + 頂級雙凸雲子圍棋一組 + 獲獎證書</li>
+                                <li><strong class="text-amber-800">亞軍：</strong>獎金 NT$ 15,000 + 水晶獎盃 + 精裝楠木棋盒 + 獲獎證書</li>
+                                <li><strong class="text-amber-800">季軍：</strong>獎金 NT$ 8,000 + 水晶獎盃 + 獲獎證書</li>
+                                <li><strong>第 4-8 名：</strong>獎金 NT$ 2,000 + 榮譽獎牌 + 獲獎證書</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 段位組獎項 -->
+                    <div class="rounded-xl border border-amber-200 bg-gradient-to-b from-amber-50/80 to-white p-5 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="title-serif font-bold text-lg text-gray-900">段位組 (1-5段)</h3>
+                                <span class="px-2 py-0.5 text-xs bg-amber-200 text-amber-900 font-bold rounded">段位組</span>
+                            </div>
+                            <ul class="text-xs text-gray-700 space-y-2 leading-relaxed">
+                                <li><strong class="text-amber-800">冠軍：</strong>獎金 NT$ 10,000 + 榮譽獎盃 + 精裝木質19路圍棋盤 + 升段證書申請資格</li>
+                                <li><strong class="text-amber-800">亞軍：</strong>獎金 NT$ 6,000 + 榮譽獎盃 + 高檔圍棋袋 + 升段證書申請資格</li>
+                                <li><strong class="text-amber-800">季軍：</strong>獎金 NT$ 3,000 + 榮譽獎盃 + 升段證書申請資格</li>
+                                <li><strong>第 4-8 名：</strong>精美紀念禮品 + 獲獎證書</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 級位組獎項 -->
+                    <div class="rounded-xl border border-gray-200 bg-gradient-to-b from-gray-50/80 to-white p-5 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="title-serif font-bold text-lg text-gray-900">甲乙丙丁級組</h3>
+                                <span class="px-2 py-0.5 text-xs bg-gray-200 text-gray-800 font-bold rounded">晉級組</span>
+                            </div>
+                            <ul class="text-xs text-gray-700 space-y-2 leading-relaxed">
+                                <li><strong class="text-gray-900">前 4 名：</strong>頒發精美高級獎盃 + 賽事紀念攜帶式磁吸棋盤組 + 升級/晉段證書申請表</li>
+                                <li><strong class="text-gray-900">第 5-8 名：</strong>獲頒績優獎牌 + 獲獎證書</li>
+                                <li><strong>勝場達標：</strong>頒發晉級證明書 (升班晉級依大會規則執行)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 幼兒入門組獎項 -->
+                    <div class="rounded-xl border border-emerald-200 bg-gradient-to-b from-emerald-50/80 to-white p-5 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="title-serif font-bold text-lg text-gray-900">戊/己/庚/幼兒組</h3>
+                                <span class="px-2 py-0.5 text-xs bg-emerald-200 text-emerald-900 font-bold rounded">體驗組</span>
+                            </div>
+                            <ul class="text-xs text-gray-700 space-y-2 leading-relaxed">
+                                <li><strong class="text-emerald-800">前 4 名：</strong>頒發榮譽小獎盃 + 圍棋卡通紀念卡與棋具禮盒</li>
+                                <li><strong class="text-emerald-800">完賽獎：</strong>凡全程完成 5 局比賽者，均可獲得完賽紀念勳章 + 完賽證書</li>
+                                <li><strong>特別鼓勵：</strong>小手彈光芒特展參加獎</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 競賽級別分組列表 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
+                <h3 class="title-serif text-lg font-bold text-gray-900 mb-4 flex items-center">
+                    <i class="fa-solid fa-layer-group text-go-wooddark mr-2"></i> 競賽級別與棋力分組標準表
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                    <div class="p-3 bg-amber-50/60 border border-amber-200/60 rounded-xl">
+                        <strong class="text-gray-900 block text-sm mb-1 title-serif">六段/七段組</strong>
+                        <p class="text-gray-600">具備中華民國圍棋協會證書 6 段或 7 段選手。</p>
+                    </div>
+                    <div class="p-3 bg-amber-50/60 border border-amber-200/60 rounded-xl">
+                        <strong class="text-gray-900 block text-sm mb-1 title-serif">四段/五段組</strong>
+                        <p class="text-gray-600">具備中華民國圍棋協會證書 4 段或 5 段選手。</p>
+                    </div>
+                    <div class="p-3 bg-amber-50/60 border border-amber-200/60 rounded-xl">
+                        <strong class="text-gray-900 block text-sm mb-1 title-serif">初段~三段組</strong>
+                        <p class="text-gray-600">具備中華民國圍棋協會證書 1 段至 3 段選手。</p>
+                    </div>
+                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl">
+                        <strong class="text-gray-900 block text-sm mb-1 title-serif">甲組 (1~3級)</strong>
+                        <p class="text-gray-600">棋力約 1 級至 3 級，衝刺段位選手。</p>
+                    </div>
+                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl">
+                        <strong class="text-gray-900 block text-sm mb-1 title-serif">乙/丙/丁組 (4~15級)</strong>
+                        <p class="text-gray-600">乙組(4-6級)、丙組(7-10級)、丁組(11-15級)。</p>
+                    </div>
+                    <div class="p-3 bg-emerald-50/60 border border-emerald-200/60 rounded-xl">
+                        <strong class="text-gray-900 block text-sm mb-1 title-serif">戊/己/庚/幼兒組 (16~30級)</strong>
+                        <p class="text-gray-600">16-30級入門新手及學齡前兒童(13路盤賽事)。</p>
+                    </div>
+                </div>
+                <div class="mt-8 text-center">
+                    <button onclick="switchTab('register')" class="px-8 py-3 bg-go-wood hover:bg-go-wooddark text-white rounded-xl font-bold shadow-lg transform hover:-translate-y-0.5 transition duration-200">
+                        立即報名參賽 <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="tab-register" class="hidden max-w-3xl mx-auto px-4 sm:px-6 py-10">
+            <div class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden">
+                <div class="bg-go-black text-white p-6 sm:p-8 border-b border-go-wood/30">
+                    <h2 class="title-serif text-2xl font-bold text-center mb-6 text-go-white">參賽選手線上報名表</h2>
+                    
+                    <div class="flex items-center justify-between relative max-w-md mx-auto">
+                        <div class="absolute top-1/2 left-0 right-0 h-1 bg-gray-700 -translate-y-1/2 z-0"></div>
+                        <div id="step-progress-bar" class="absolute top-1/2 left-0 h-1 bg-go-wood -translate-y-1/2 z-0 transition-all duration-300 w-0"></div>
+
+                        <div class="relative z-10 flex flex-col items-center">
+                            <div id="step-dot-1" class="w-10 h-10 rounded-full bg-go-wood text-white font-bold flex items-center justify-center border-2 border-go-wood shadow">1</div>
+                            <span class="text-xs mt-2 text-gray-300 font-medium">基本資料</span>
+                        </div>
+                        <div class="relative z-10 flex flex-col items-center">
+                            <div id="step-dot-2" class="w-10 h-10 rounded-full bg-gray-800 text-gray-400 font-bold flex items-center justify-center border-2 border-gray-600">2</div>
+                            <span class="text-xs mt-2 text-gray-400 font-medium">棋力組別</span>
+                        </div>
+                        <div class="relative z-10 flex flex-col items-center">
+                            <div id="step-dot-3" class="w-10 h-10 rounded-full bg-gray-800 text-gray-400 font-bold flex items-center justify-center border-2 border-gray-600">3</div>
+                            <span class="text-xs mt-2 text-gray-400 font-medium">確認提交</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="go-registration-form" onsubmit="handleFormSubmit(event)" class="p-6 sm:p-8 space-y-6">
+
+                    <!-- STEP 1 -->
+                    <div id="form-step-1" class="space-y-4">
+                        <div class="border-b pb-2 mb-4">
+                            <h3 class="title-serif text-lg font-bold text-gray-800 flex items-center">
+                                <i class="fa-solid fa-user text-go-wooddark mr-2"></i> 第一步：選手個人基本資料
+                            </h3>
+                            <p class="text-xs text-gray-500">請填寫參賽選手真實姓名與身分證明資訊（*為必填欄位）</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">選手姓名 <span class="text-red-500">*</span></label>
+                                <input type="text" id="reg-name" required placeholder="請輸入全名" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">性別 <span class="text-red-500">*</span></label>
+                                <select id="reg-gender" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm bg-white">
+                                    <option value="">-- 請選擇 --</option>
+                                    <option value="男">男</option>
+                                    <option value="女">女</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">出生年月日 <span class="text-red-500">*</span></label>
+                                <input type="date" id="reg-dob" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">身分證/護照字號 <span class="text-red-500">*</span></label>
+                                <input type="text" id="reg-idcard" required placeholder="用於保險 (例: A123456789)" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm uppercase">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">手機號碼 <span class="text-red-500">*</span></label>
+                                <input type="tel" id="reg-phone" required placeholder="例: 0912345678" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">電子郵件 (Email) <span class="text-red-500">*</span></label>
+                                <input type="email" id="reg-email" required placeholder="例: example@gmail.com" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2 (自動連動鎖定) -->
+                    <div id="form-step-2" class="hidden space-y-4">
+                        <div class="border-b pb-2 mb-4">
+                            <h3 class="title-serif text-lg font-bold text-gray-800 flex items-center">
+                                <i class="fa-solid fa-chess-board text-go-wooddark mr-2"></i> 第二步：棋力與自動比賽組別匹配
+                            </h3>
+                            <p class="text-xs text-amber-700 font-medium">系統已開啟棋力與組別自動相符機制，選擇棋力後將自動鎖定對應組別。</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">目前棋力級別 <span class="text-red-500">*</span></label>
+                                <select id="reg-rank" onchange="autoMatchGroup()" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm bg-white">
+                                    <option value="">-- 請先選擇您的棋力 --</option>
+                                    <optgroup label="高段組">
+                                        <option value="7段">7段</option>
+                                        <option value="6段">6段</option>
+                                    </optgroup>
+                                    <optgroup label="中高段組">
+                                        <option value="5段">5段</option>
+                                        <option value="4段">4段</option>
+                                    </optgroup>
+                                    <optgroup label="初段組">
+                                        <option value="3段">3段</option>
+                                        <option value="2段">2段</option>
+                                        <option value="1段(初段)">1段 (初段)</option>
+                                    </optgroup>
+                                    <optgroup label="級位組">
+                                        <option value="1~3級">1 ~ 3 級 (甲組)</option>
+                                        <option value="4~6級">4 ~ 6 級 (乙組)</option>
+                                        <option value="7~10級">7 ~ 10 級 (丙組)</option>
+                                        <option value="11~15級">11 ~ 15 級 (丁組)</option>
+                                        <option value="16~20級">16 ~ 20 級 (戊組)</option>
+                                        <option value="21~30級(入門)">21 ~ 30 級 (入門組)</option>
+                                        <option value="無級位/幼兒">幼兒組 (學齡前)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">報名比賽組別 <span class="text-red-500">*</span> (系統自動鎖定)</label>
+                                <select id="reg-group" required disabled class="w-full px-4 py-2.5 rounded-xl border border-gray-300 bg-gray-100 text-gray-700 font-bold outline-none text-sm cursor-not-allowed">
+                                    <option value="">-- 隨棋力選擇自動對應 --</option>
+                                    <option value="六段/七段組">六段/七段組</option>
+                                    <option value="四段/五段組">四段/五段組</option>
+                                    <option value="初段~三段組">初段~三段組</option>
+                                    <option value="甲組 (1~3級)">甲組 (1~3級)</option>
+                                    <option value="乙組 (4~6級)">乙組 (4~6級)</option>
+                                    <option value="丙組 (7~10級)">丙組 (7~10級)</option>
+                                    <option value="丁組 (11~15級)">丁組 (11~15級)</option>
+                                    <option value="戊組 (16~20級)">戊組 (16~20級)</option>
+                                    <option value="己/庚組 (入門組)">己/庚組 (入門組)</option>
+                                    <option value="幼兒組">幼兒組 (學齡前)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">所屬棋院/學校/指導老師</label>
+                            <input type="text" id="reg-club" placeholder="例: 台北圍棋棋院 / 華江國小" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">特殊需求或備註</label>
+                            <textarea id="reg-notes" rows="3" placeholder="例如：素食便當需求，或獲得棋力證書年份..." class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3 -->
+                    <div id="form-step-3" class="hidden space-y-4">
+                        <div class="border-b pb-2 mb-4">
+                            <h3 class="title-serif text-lg font-bold text-gray-800 flex items-center">
+                                <i class="fa-solid fa-file-contract text-go-wooddark mr-2"></i> 第三步：緊急聯絡人與參賽切結
+                            </h3>
+                            <p class="text-xs text-gray-500">請填寫緊急聯絡人資訊，並勾選同意條款完成報名</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">緊急聯絡人姓名 <span class="text-red-500">*</span></label>
+                                <input type="text" id="reg-emergency-name" required placeholder="請輸入姓名" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">緊急聯絡人電話 <span class="text-red-500">*</span></label>
+                                <input type="tel" id="reg-emergency-phone" required placeholder="例: 0987654321" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
+                            <h4 class="font-bold text-sm text-gray-800">參賽條款聲明：</h4>
+                            <p class="text-xs text-gray-600 leading-relaxed">
+                                本人保證上述棋力與個人基本資料完全屬實，並同意大會現場拍攝宣傳照片與保險條款，願遵守大會裁判之最終判決。
+                            </p>
+                            <label class="flex items-center space-x-2 cursor-pointer pt-2">
+                                <input type="checkbox" id="reg-terms" required class="w-4 h-4 text-go-wood rounded border-gray-300">
+                                <span class="text-sm font-semibold text-gray-800">我已閱讀並同意以上參賽聲明條款 <span class="text-red-500">*</span></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t flex items-center justify-between">
+                        <button type="button" id="btn-prev" onclick="changeStep(-1)" class="hidden px-5 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-medium hover:bg-gray-100 text-sm">
+                            <i class="fa-solid fa-arrow-left mr-1"></i> 上一步
+                        </button>
+                        
+                        <div class="ml-auto flex space-x-3">
+                            <button type="button" id="btn-next" onclick="changeStep(1)" class="px-6 py-2.5 rounded-xl bg-go-wood text-white font-bold hover:bg-go-wooddark transition shadow text-sm">
+                                下一步 <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
+                            <button type="submit" id="btn-submit" class="hidden px-8 py-2.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 transition shadow text-sm">
+                                <i class="fa-solid fa-check-circle mr-1"></i> 確認提交報名
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <div id="tab-admin" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="title-serif text-xl font-bold text-gray-900 flex items-center">
+                        <i class="fa-solid fa-user-shield text-emerald-600 mr-2"></i> 主辦單位 - 後台報名管理 (已安全解鎖)
+                    </h2>
+                    <p class="text-xs text-gray-500 mt-1">您現在具有管理員權限，可檢視、檢索與下載全體報名選手清單。</p>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <button onclick="exportToCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-sm transition flex items-center shadow">
+                        <i class="fa-solid fa-file-csv mr-2"></i> 匯出 CSV Excel 檔
+                    </button>
+                    <button onclick="lockAdmin()" class="px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-medium text-xs transition border border-red-200">
+                        <i class="fa-solid fa-lock mr-1"></i> 登出並上鎖後台
+                    </button>
+                </div>
+            </div>
+
+            <!-- 數據統計 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+                    <p class="text-xs text-gray-500 font-medium">總報名人數</p>
+                    <p id="stat-total" class="text-2xl font-black text-gray-900 title-serif mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+                    <p class="text-xs text-gray-500 font-medium">段位組人數</p>
+                    <p id="stat-dan" class="text-2xl font-black text-go-wooddark title-serif mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+                    <p class="text-xs text-gray-500 font-medium">級位組人數</p>
+                    <p id="stat-kyu" class="text-2xl font-black text-blue-600 title-serif mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+                    <p class="text-xs text-gray-500 font-medium">入門/幼兒組</p>
+                    <p id="stat-beginner" class="text-2xl font-black text-emerald-600 title-serif mt-1">0</p>
+                </div>
+            </div>
+
+            <!-- 搜尋與篩選 -->
+            <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
+                <div class="relative w-full sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                    <input type="text" id="admin-search" oninput="renderAdminTable()" placeholder="搜尋姓名、電話、編號..." class="w-full pl-9 pr-4 py-2 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-go-wood">
+                </div>
+
+                <div class="flex items-center space-x-3 w-full sm:w-auto">
+                    <select id="admin-filter-group" onchange="renderAdminTable()" class="px-3 py-2 border rounded-xl text-sm bg-white outline-none focus:ring-2 focus:ring-go-wood w-full sm:w-auto">
+                        <option value="">-- 全部報名組別 --</option>
+                        <option value="六段/七段組">六段/七段組</option>
+                        <option value="四段/五段組">四段/五段組</option>
+                        <option value="初段~三段組">初段~三段組</option>
+                        <option value="甲組 (1~3級)">甲組 (1~3級)</option>
+                        <option value="乙組 (4~6級)">乙組 (4~6級)</option>
+                        <option value="丙組 (7~10級)">丙組 (7~10級)</option>
+                        <option value="丁組 (11~15級)">丁組 (11~15級)</option>
+                        <option value="戊組 (16~20級)">戊組 (16~20級)</option>
+                        <option value="己/庚組 (入門組)">己/庚組 (入門組)</option>
+                        <option value="幼兒組">幼兒組</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 名單表格 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-gray-600">
+                        <thead class="bg-gray-100 text-gray-800 font-semibold border-b">
+                            <tr>
+                                <th class="p-3.5 pl-5">報名編號</th>
+                                <th class="p-3.5">姓名 / 性別</th>
+                                <th class="p-3.5">報名組別 / 棋力</th>
+                                <th class="p-3.5">聯絡電話</th>
+                                <th class="p-3.5">所屬單位</th>
+                                <th class="p-3.5">報名時間</th>
+                                <th class="p-3.5 pr-5 text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 後台密碼登入驗證 Modal -->
+    <div id="admin-auth-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-gray-200">
+            <div class="w-14 h-14 bg-amber-100 text-go-wooddark rounded-full flex items-center justify-center mx-auto text-2xl shadow-inner">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h3 class="title-serif text-xl font-bold text-gray-900">主辦單位權限驗證</h3>
+                <p class="text-xs text-gray-500 mt-1">請輸入管理員密碼以進入選手管理後台</p>
+            </div>
+            <div>
+                <input type="password" id="admin-pass-input" placeholder="請輸入密碼 (預設: go2026admin)" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-center font-mono focus:ring-2 focus:ring-go-wood outline-none text-sm">
+                <p id="admin-auth-error" class="text-xs text-red-500 mt-1.5 hidden font-semibold">密碼錯誤，請重新輸入！</p>
+            </div>
+            <div class="flex space-x-2 pt-2">
+                <button onclick="closeAdminAuthModal()" class="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-100 transition">取消</button>
+                <button onclick="verifyAdminPassword()" class="flex-1 py-2.5 rounded-xl bg-go-black text-white text-sm font-semibold hover:bg-gray-800 transition">進入後台</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 報名成功憑證 Modal -->
+    <div id="success-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 text-center space-y-5 shadow-2xl border border-gray-100">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <div>
+                <h3 class="title-serif text-2xl font-bold text-gray-900">報名成功！</h3>
+                <p class="text-xs text-gray-500 mt-1">感謝您報名 2026 全國圍棋公開錦標賽</p>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-left space-y-2">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs text-gray-500 font-medium">報名憑證編號</span>
+                    <span id="modal-reg-id" class="title-serif text-base font-bold text-go-wooddark">GO2026001</span>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-gray-500">選手姓名：</span>
+                    <span id="modal-reg-name" class="font-semibold text-gray-800">--</span>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-gray-500">參賽組別：</span>
+                    <span id="modal-reg-group" class="font-semibold text-gray-800">--</span>
+                </div>
+            </div>
+            <div class="flex space-x-3 pt-2">
+                <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-go-black text-white text-sm font-semibold hover:bg-gray-800 transition">確認並關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-go-black border-t border-go-gold/20 text-gray-400 py-8 text-xs">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+            <p class="title-serif text-sm text-gray-300 font-semibold">2026 全國圍棋公開錦標賽 籌備委員會</p>
+            <p>© 2026 All Rights Reserved. 中華民國圍棋推廣協會 版權所有</p>
+        </div>
+    </footer>
+
+    <script>
+        let currentStep = 1;
+        let isAdminLoggedIn = false;
+        let registrations = [];
+
+        const defaultMockData = [
+            {
+                id: "GO2026001",
+                name: "陳立棋",
+                gender: "男",
+                dob: "2010-05-12",
+                idcard: "A123456789",
+                phone: "0912345678",
+                email: "chen.go@gmail.com",
+                rank: "5段",
+                group: "四段/五段組",
+                club: "大安圍棋棋院",
+                notes: "需素食便當",
+                emergencyName: "陳大明",
+                emergencyPhone: "0987654321",
+                time: "2026-10-05 14:20"
+            },
+            {
+                id: "GO2026002",
+                name: "林弈心",
+                gender: "女",
+                dob: "2015-08-20",
+                idcard: "B298765432",
+                phone: "0922334455",
+                email: "lin.yixin@yahoo.com.tw",
+                rank: "1~3級",
+                group: "甲組 (1~3級)",
+                club: "名人圍棋道場",
+                notes: "無",
+                emergencyName: "林媽媽",
+                emergencyPhone: "0911223344",
+                time: "2026-10-06 09:15"
+            }
+        ];
+
+        window.onload = function() {
+            loadLocalStorageData();
+        };
+
+        function loadLocalStorageData() {
+            const saved = localStorage.getItem('go_registrations_2026');
+            if (saved) {
+                try { registrations = JSON.parse(saved); } catch(e) { registrations = [...defaultMockData]; }
+            } else {
+                registrations = [...defaultMockData];
+                saveToLocalStorage();
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('go_registrations_2026', JSON.stringify(registrations));
+        }
+
+        // 1. 棋力與組別自動相符連動邏輯
+        function autoMatchGroup() {
+            const rankSelect = document.getElementById('reg-rank');
+            const groupSelect = document.getElementById('reg-group');
+            const selectedRank = rankSelect.value;
+
+            if (!selectedRank) {
+                groupSelect.value = "";
+                return;
+            }
+
+            // 對應規則字典
+            const map = {
+                "7段": "六段/七段組",
+                "6段": "六段/七段組",
+                "5段": "四段/五段組",
+                "4段": "四段/五段組",
+                "3段": "初段~三段組",
+                "2段": "初段~三段組",
+                "1段(初段)": "初段~三段組",
+                "1~3級": "甲組 (1~3級)",
+                "4~6級": "乙組 (4~6級)",
+                "7~10級": "丙組 (7~10級)",
+                "11~15級": "丁組 (11~15級)",
+                "16~20級": "戊組 (16~20級)",
+                "21~30級(入門)": "己/庚組 (入門組)",
+                "無級位/幼兒": "幼兒組"
+            };
+
+            if (map[selectedRank]) {
+                groupSelect.value = map[selectedRank];
+            }
+        }
+
+        // 2. 主辦後台密碼鎖機制
+        function openAdminAuthModal() {
+            if (isAdminLoggedIn) {
+                switchTab('admin');
+            } else {
+                document.getElementById('admin-pass-input').value = '';
+                document.getElementById('admin-auth-error').classList.add('hidden');
+                document.getElementById('admin-auth-modal').classList.remove('hidden');
+            }
+        }
+
+        function closeAdminAuthModal() {
+            document.getElementById('admin-auth-modal').classList.add('hidden');
+        }
+
+        function verifyAdminPassword() {
+            const pass = document.getElementById('admin-pass-input').value;
+            // 預設密碼：go2026admin
+            if (pass === 'go2026admin') {
+                isAdminLoggedIn = true;
+                closeAdminAuthModal();
+                switchTab('admin');
+            } else {
+                document.getElementById('admin-auth-error').classList.remove('hidden');
+            }
+        }
+
+        function lockAdmin() {
+            isAdminLoggedIn = false;
+            switchTab('info');
+            alert('您已安全登出主辦單位後台。');
+        }
+
+        // 頁籤切換
+        function switchTab(tabName) {
+            document.getElementById('tab-info').classList.add('hidden');
+            document.getElementById('tab-register').classList.add('hidden');
+            document.getElementById('tab-admin').classList.add('hidden');
+
+            const btnBase = "px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-gray-800 text-gray-300";
+            const btnActive = "px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 bg-go-wood text-white shadow";
+
+            document.getElementById('nav-info-btn').className = btnBase;
+            document.getElementById('nav-reg-btn').className = btnBase;
+            document.getElementById('nav-admin-btn').className = btnBase + " border border-gray-700";
+
+            if (tabName === 'info') {
+                document.getElementById('tab-info').classList.remove('hidden');
+                document.getElementById('nav-info-btn').className = btnActive;
+            } else if (tabName === 'register') {
+                document.getElementById('tab-register').classList.remove('hidden');
+                document.getElementById('nav-reg-btn').className = btnActive;
+            } else if (tabName === 'admin') {
+                if (!isAdminLoggedIn) {
+                    openAdminAuthModal();
+                    return;
+                }
+                document.getElementById('tab-admin').classList.remove('hidden');
+                document.getElementById('nav-admin-btn').className = btnActive;
+                renderAdminTable();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 多步驟控制
+        function changeStep(delta) {
+            if (delta === 1 && !validateStep(currentStep)) return;
+            currentStep += delta;
+            if (currentStep < 1) currentStep = 1;
+            if (currentStep > 3) currentStep = 3;
+            updateStepUI();
+        }
+
+        function validateStep(step) {
+            let valid = true;
+            let fields = [];
+            if (step === 1) fields = ['reg-name', 'reg-gender', 'reg-dob', 'reg-idcard', 'reg-phone', 'reg-email'];
+            else if (step === 2) fields = ['reg-rank'];
+
+            for (let id of fields) {
+                const el = document.getElementById(id);
+                if (!el.value || el.value.trim() === '') {
+                    el.classList.add('border-red-500', 'bg-red-50');
+                    valid = false;
+                } else {
+                    el.classList.remove('border-red-500', 'bg-red-50');
+                }
+            }
+
+            if (!valid) alert('請完整填寫所有標註為紅星 (*) 的必填欄位！');
+            return valid;
+        }
+
+        function updateStepUI() {
+            document.getElementById('form-step-1').classList.toggle('hidden', currentStep !== 1);
+            document.getElementById('form-step-2').classList.toggle('hidden', currentStep !== 2);
+            document.getElementById('form-step-3').classList.toggle('hidden', currentStep !== 3);
+
+            document.getElementById('btn-prev').classList.toggle('hidden', currentStep === 1);
+            document.getElementById('btn-next').classList.toggle('hidden', currentStep === 3);
+            document.getElementById('btn-submit').classList.toggle('hidden', currentStep !== 3);
+
+            const progressBar = document.getElementById('step-progress-bar');
+            if (currentStep === 1) progressBar.style.width = '0%';
+            else if (currentStep === 2) progressBar.style.width = '50%';
+            else if (currentStep === 3) progressBar.style.width = '100%';
+
+            for (let i = 1; i <= 3; i++) {
+                const dot = document.getElementById(`step-dot-${i}`);
+                if (i <= currentStep) dot.className = "w-10 h-10 rounded-full bg-go-wood text-white font-bold flex items-center justify-center border-2 border-go-wood shadow";
+                else dot.className = "w-10 h-10 rounded-full bg-gray-800 text-gray-400 font-bold flex items-center justify-center border-2 border-gray-600";
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const emergencyName = document.getElementById('reg-emergency-name').value;
+            const emergencyPhone = document.getElementById('reg-emergency-phone').value;
+            const termsChecked = document.getElementById('reg-terms').checked;
+
+            if (!emergencyName || !emergencyPhone || !termsChecked) {
+                alert('請填寫緊急聯絡人資訊並勾選同意參賽條款！');
+                return;
+            }
+
+            const newId = `GO2026${Math.floor(100 + Math.random() * 900)}`;
+            const now = new Date();
+            const timeString = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+            const newRecord = {
+                id: newId,
+                name: document.getElementById('reg-name').value.trim(),
+                gender: document.getElementById('reg-gender').value,
+                dob: document.getElementById('reg-dob').value,
+                idcard: document.getElementById('reg-idcard').value.trim(),
+                phone: document.getElementById('reg-phone').value.trim(),
+                email: document.getElementById('reg-email').value.trim(),
+                rank: document.getElementById('reg-rank').value,
+                group: document.getElementById('reg-group').value,
+                club: document.getElementById('reg-club').value.trim() || '無',
+                notes: document.getElementById('reg-notes').value.trim() || '無',
+                emergencyName: emergencyName.trim(),
+                emergencyPhone: emergencyPhone.trim(),
+                time: timeString
+            };
+
+            registrations.unshift(newRecord);
+            saveToLocalStorage();
+
+            document.getElementById('modal-reg-id').innerText = newRecord.id;
+            document.getElementById('modal-reg-name').innerText = newRecord.name;
+            document.getElementById('modal-reg-group').innerText = newRecord.group;
+            document.getElementById('success-modal').classList.remove('hidden');
+
+            document.getElementById('go-registration-form').reset();
+            document.getElementById('reg-group').value = '';
+            currentStep = 1;
+            updateStepUI();
+        }
+
+        function closeModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-table-body');
+            const searchKeyword = document.getElementById('admin-search').value.toLowerCase();
+            const selectedGroup = document.getElementById('admin-filter-group').value;
+
+            tbody.innerHTML = '';
+
+            const filtered = registrations.filter(item => {
+                const matchSearch = item.name.toLowerCase().includes(searchKeyword) ||
+                                    item.phone.includes(searchKeyword) ||
+                                    item.id.toLowerCase().includes(searchKeyword);
+                const matchGroup = selectedGroup === '' || item.group === selectedGroup;
+                return matchSearch && matchGroup;
+            });
+
+            let danCount = 0, kyuCount = 0, beginnerCount = 0;
+            registrations.forEach(r => {
+                if (r.group.includes('段')) danCount++;
+                else if (r.group.includes('組') && !r.group.includes('己') && !r.group.includes('幼兒')) kyuCount++;
+                else beginnerCount++;
+            });
+
+            document.getElementById('stat-total').innerText = registrations.length;
+            document.getElementById('stat-dan').innerText = danCount;
+            document.getElementById('stat-kyu').innerText = kyuCount;
+            document.getElementById('stat-beginner').innerText = beginnerCount;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-gray-400"><i class="fa-solid fa-inbox text-3xl mb-2 block"></i>目前無符合條件的報名紀錄</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-amber-50/40 transition border-b";
+                tr.innerHTML = `
+                    <td class="p-3.5 pl-5 font-mono font-bold text-go-wooddark text-xs">${item.id}</td>
+                    <td class="p-3.5"><span class="font-bold text-gray-900 block">${item.name}</span><span class="text-xs text-gray-400">${item.gender}</span></td>
+                    <td class="p-3.5"><span class="inline-block px-2.5 py-1 bg-amber-100 text-amber-900 rounded-md text-xs font-semibold mb-1">${item.group}</span><span class="text-xs text-gray-500 block">棋力: ${item.rank}</span></td>
+                    <td class="p-3.5 text-xs text-gray-700">${item.phone}</td>
+                    <td class="p-3.5 text-xs text-gray-600">${item.club}</td>
+                    <td class="p-3.5 text-xs text-gray-400 font-mono">${item.time}</td>
+                    <td class="p-3.5 pr-5 text-right"><button onclick="deleteRecord('${item.id}')" class="text-red-500 hover:text-red-700 p-1 rounded transition text-xs" title="刪除"><i class="fa-solid fa-trash-can"></i></button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function deleteRecord(id) {
+            if (confirm(`確定要刪除報名編號 [${id}] 的報名資料嗎？`)) {
+                registrations = registrations.filter(r => r.id !== id);
+                saveToLocalStorage();
+                renderAdminTable();
+            }
+        }
+
+        function exportToCSV() {
+            if (registrations.length === 0) {
+                alert('目前沒有可匯出的報名資料！');
+                return;
+            }
+            let csvContent = "\uFEFF報名編號,選手姓名,性別,出生年月日,身分證字號,手機號碼,Email,現有棋力,報名組別,所屬單位,緊急聯絡人,緊急聯絡電話,報名時間,備註\n";
+            registrations.forEach(r => {
+                const row = [`"${r.id}"`,`"${r.name}"`,`"${r.gender}"`,`"${r.dob}"`,`"${r.idcard}"`,`"${r.phone}"`,`"${r.email}"`,`"${r.rank}"`,`"${r.group}"`,`"${r.club}"`,`"${r.emergencyName}"`,`"${r.emergencyPhone}"`,`"${r.time}"`,`"${r.notes.replace(/"/g, '""')}"`];
+                csvContent += row.join(",") + "\n";
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `2026圍棋錦標賽報名名單_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
