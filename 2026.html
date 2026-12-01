@@ -1,0 +1,2787 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2026 雲端棋境盃 · 全國圍棋大賽</title>
+
+  <!-- Google Fonts: Noto Serif TC & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          },
+          colors: {
+            ink: '#1a2234',
+            vermilion: '#d9483b',
+            gold: '#d4a345',
+            jade: '#2e7d63',
+            skydeep: '#1d4f91',
+            paper: '#fcf9f2',
+          },
+          boxShadow: {
+            anime: '0 10px 30px -5px rgba(26, 34, 52, 0.22), 0 0 0 2px rgba(255, 255, 255, 0.78)',
+            card: '0 20px 50px -12px rgba(20, 30, 50, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #1e62b5 0%, #5cb3f0 55%, #d6f0ff 100%);
+      font-family: 'Noto Sans TC', sans-serif;
+      color: #1a2234;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Custom subtle scrollbar for registration drawer */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(26, 34, 52, 0.05);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(26, 34, 52, 0.22);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(26, 34, 52, 0.38);
+    }
+
+    /* Japanese Washi Glass Panel */
+    .washi-panel {
+      background: linear-gradient(165deg, rgba(252, 249, 242, 0.94) 0%, rgba(244, 248, 255, 0.92) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .go-board-pattern {
+      background-image:
+        linear-gradient(to right, rgba(26, 34, 52, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(26, 34, 52, 0.07) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    /* Floating 3D Peak Tag */
+    #hover-tag {
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+
+    /* Floating 3D Protagonist ("自己") Nameplate */
+    #self-nameplate {
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 0.2s ease;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid #d9483b;
+      animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Print Styling for Official Tournament Pass */
+    @media print {
+      body {
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+      #canvas-container,
+      #hud-layer,
+      #detail-drawer,
+      #hover-tag,
+      #self-nameplate,
+      #toast-notification,
+      .no-print {
+        display: none !important;
+      }
+      #pass-modal {
+        position: static !important;
+        display: flex !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      #pass-modal > div {
+        animation: none !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+        border: 2px solid #1a2234 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container" aria-label="2026 雲端棋境盃 3D 互動地圖"></div>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-[#1a529c] via-[#4ea5e6] to-[#d9f1ff] text-white transition-opacity duration-700">
+    <div class="relative mb-6 flex items-center justify-center">
+      <div class="h-20 w-20 rounded-full border-4 border-white/30 border-t-white animate-spin"></div>
+      <div class="absolute flex items-center gap-1">
+        <span class="h-5 w-5 rounded-full bg-[#1a2234] border-2 border-white/80 shadow-md"></span>
+        <span class="h-5 w-5 rounded-full bg-white border-2 border-[#1a2234]/20 shadow-md -ml-1.5 mt-2"></span>
+      </div>
+    </div>
+    <h2 class="font-serif text-2xl sm:text-3xl font-black tracking-widest drop-shadow">2026 雲端棋境盃 · 全國圍棋大賽</h2>
+    <p class="mt-2 text-sm text-white/90 tracking-wider">正在展開雲海結界與七大賽區山峰...</p>
+  </div>
+
+  <!-- 3D Projected Floating Hover Tag -->
+  <div id="hover-tag" class="fixed top-0 left-0 z-20 opacity-0 -translate-x-1/2 -translate-y-full">
+    <div class="relative rounded-2xl bg-[#1a2234]/95 text-white px-4 py-2.5 shadow-xl border-2 border-[#d4a345] backdrop-blur-md">
+      <div class="flex items-center gap-2">
+        <span id="hover-tag-badge" class="inline-block rounded-full bg-[#d9483b] px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">高段主賽場</span>
+        <span id="hover-tag-title" class="font-serif text-sm sm:text-base font-bold tracking-wide text-[#fff8e7]">天元主峰 · 天元主賽殿</span>
+      </div>
+      <div class="mt-0.5 text-[11px] text-sky-200 flex items-center justify-between gap-3">
+        <span>點擊前往此賽區</span>
+        <span class="text-[#f5c767] font-bold">查看賽制與報名 →</span>
+      </div>
+      <div class="absolute left-1/2 -bottom-2 -translate-x-1/2 w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[8px] border-t-[#d4a345]"></div>
+    </div>
+  </div>
+
+  <!-- 3D Projected Floating Nameplate for Protagonist ("自己") -->
+  <div id="self-nameplate" class="fixed top-0 left-0 z-20 -translate-x-1/2 -translate-y-full">
+    <div class="relative flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#1a2234]/95 via-[#243659]/95 to-[#1a2234]/95 text-[#fff9e6] px-3 py-1 shadow-lg border-2 border-[#f5c767] backdrop-blur-md">
+      <span class="inline-block w-2 h-2 rounded-full bg-[#f5c767] animate-ping"></span>
+      <span id="self-nameplate-text" class="font-serif text-xs sm:text-sm font-black tracking-wider whitespace-nowrap">自己</span>
+      <div class="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-[#f5c767]"></div>
+    </div>
+  </div>
+
+  <!-- HUD Layer (Strictly NO mouse/keyboard hint tooltips) -->
+  <div id="hud-layer" class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+
+    <!-- Top Bar: Tournament Brand Title (Left) & Actions (Right) -->
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+      <!-- Top-Left Tournament Crest & Protagonist Status -->
+      <div class="pointer-events-auto self-start washi-panel rounded-2xl px-4 py-3 shadow-anime border border-white/80 flex items-center gap-3.5 max-w-full">
+        <!-- Stylized Go Stone Emblem -->
+        <div class="relative flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-[#e8c37d] to-[#c69546] p-1.5 shadow-inner border border-[#9c702b]/40 flex items-center justify-center">
+          <div class="w-full h-full grid grid-cols-2 grid-rows-2 border border-[#1a2234]/30 relative">
+            <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-gradient-to-br from-[#3b465e] to-[#0f141f] shadow-md border border-white/20"></span>
+            <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-gradient-to-br from-white to-[#dce3ee] shadow-md border border-[#1a2234]/20"></span>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold tracking-wider text-[#d9483b] bg-[#d9483b]/10 px-2 py-0.5 rounded-full">2026 年 12 月 19 日（六）08:30–17:30</span>
+            <span id="self-location-pill" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#1d4f91] bg-[#1d4f91]/10 px-2.5 py-0.5 rounded-full">
+              <span>🧭</span>
+              <span id="self-location-text">自己位於：天元主峰 · 天元主賽殿</span>
+            </span>
+          </div>
+          <h1 class="font-serif text-lg sm:text-xl font-black text-[#1a2234] tracking-wide truncate mt-0.5">
+            2026 雲端棋境盃 · 全國圍棋大賽
+          </h1>
+        </div>
+      </div>
+
+      <!-- Top-Right Action Buttons -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+        <!-- Reset Overview Camera -->
+        <button id="btn-reset-view" type="button"
+          class="washi-panel hover:bg-white text-[#1a2234] font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-full shadow-md border border-white/80 transition active:scale-95 flex items-center gap-1.5">
+          <span>🏔️</span>
+          <span>全景視角</span>
+        </button>
+
+        <!-- View My Official Tournament Pass -->
+        <button id="btn-my-passes" type="button"
+          class="washi-panel hover:bg-white text-[#1a2234] font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-full shadow-md border border-[#d4a345]/60 transition active:scale-95 flex items-center gap-1.5">
+          <span>🎴</span>
+          <span>查看參賽證</span>
+          <span id="pass-count-badge" class="hidden ml-0.5 rounded-full bg-[#2e7d63] text-white text-[11px] px-1.5 py-0.2 font-bold">0</span>
+        </button>
+
+        <!-- Primary Tournament Registration CTA -->
+        <button id="btn-quick-register" type="button"
+          class="relative pulse-ring bg-gradient-to-r from-[#d9483b] to-[#b83227] hover:from-[#e45346] hover:to-[#c93a2e] text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg border border-white/40 transition active:scale-95 flex items-center gap-1.5">
+          <span>⚫⚪</span>
+          <span>立即報名大賽</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Floating 7 Tournament Zones Quick Navigation Bar -->
+    <div class="pointer-events-auto self-center w-full max-w-5xl">
+      <div class="washi-panel rounded-2xl p-2 shadow-anime border border-white/85">
+        <div id="peak-selector-bar" class="flex items-center gap-1.5 overflow-x-auto custom-scroll">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right-Side Sliding Tournament Zone & Registration Drawer -->
+  <aside id="detail-drawer"
+    class="fixed top-0 right-0 z-30 h-full w-full sm:w-[465px] max-w-full transform translate-x-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] p-2.5 sm:p-4 pointer-events-none">
+    <div class="pointer-events-auto relative h-full w-full rounded-3xl washi-panel go-board-pattern shadow-card border-2 border-white flex flex-col overflow-hidden">
+
+      <!-- Traditional Decorative Top Header Banner -->
+      <div class="relative px-5 pt-5 pb-4 bg-gradient-to-r from-[#1a2234] via-[#263554] to-[#1d4f91] text-white shrink-0">
+        <div class="absolute top-2.5 left-2.5 w-3 h-3 border-t-2 border-l-2 border-[#d4a345]/80"></div>
+        <div class="absolute top-2.5 right-2.5 w-3 h-3 border-t-2 border-r-2 border-[#d4a345]/80"></div>
+
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="drawer-peak-tag" class="rounded-full bg-[#d4a345] text-[#1a2234] text-[11px] font-black px-2.5 py-0.5 tracking-wider">天元主峰 · 天元主賽殿</span>
+              <span id="drawer-category-tag" class="rounded-full bg-white/15 text-sky-100 text-[11px] font-medium px-2.5 py-0.5">高段組主賽場</span>
+            </div>
+            <h2 id="drawer-title" class="font-serif text-xl sm:text-2xl font-black tracking-wide mt-2 text-[#fff9ec]">
+              高段組主賽場（業餘六段～七段）
+            </h2>
+            <p id="drawer-subtitle" class="text-xs text-sky-200 mt-0.5">2026 雲端棋境盃 · 瑞士制六輪巔峰爭霸</p>
+          </div>
+
+          <button id="btn-close-drawer" type="button" aria-label="關閉面板"
+            class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 shrink-0">
+            ✕
+          </button>
+        </div>
+
+        <!-- Unified Tournament Drawer Tabs -->
+        <div class="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-black/25 p-1">
+          <button id="tab-info" type="button"
+            class="rounded-lg py-1.5 text-xs font-bold bg-white text-[#1a2234] shadow transition">
+            📜 賽區詳情與規則
+          </button>
+          <button id="tab-register" type="button"
+            class="rounded-lg py-1.5 text-xs font-bold text-white/85 hover:text-white transition">
+            ✍️ 大賽線上報名
+          </button>
+        </div>
+      </div>
+
+      <!-- Drawer Scrollable Body -->
+      <div id="drawer-body" class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5">
+
+        <!-- VIEW A: Tournament Zone Details -->
+        <div id="view-event-info" class="space-y-4">
+          <!-- Key Info Grid -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-2xl bg-white/85 p-3 border border-slate-200/80 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-400">📅 比賽日期與時間</div>
+              <div id="info-date" class="text-xs sm:text-sm font-bold text-[#1a2234] mt-1">2026/12/19（六）08:30–17:30</div>
+            </div>
+            <div class="rounded-2xl bg-white/85 p-3 border border-slate-200/80 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-400">🎯 適用棋力資格</div>
+              <div id="info-level" class="text-xs sm:text-sm font-bold text-[#1a2234] mt-1">業餘六段～七段</div>
+            </div>
+            <div class="rounded-2xl bg-white/85 p-3 border border-slate-200/80 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-400">🏯 賽區場館位置</div>
+              <div id="info-location" class="text-xs sm:text-sm font-bold text-[#1a2234] mt-1">天元主峰 · 天元主賽殿</div>
+            </div>
+            <div class="rounded-2xl bg-white/85 p-3 border border-slate-200/80 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-400">💰 大賽報名費</div>
+              <div id="info-fee" class="text-xs sm:text-sm font-bold text-[#d9483b] mt-1">NT$ 800（含午餐與紀念扇）</div>
+            </div>
+            <div class="col-span-2 rounded-2xl bg-emerald-50/90 px-3.5 py-2.5 border border-emerald-200/90 flex items-center justify-between">
+              <span class="text-xs font-bold text-[#2e7d63]">✨ 大賽席次狀態</span>
+              <span id="info-seats" class="text-xs font-black text-[#1a2234]">熱烈報名中（尚餘 26 席）</span>
+            </div>
+          </div>
+
+          <!-- Zone Description -->
+          <div class="rounded-2xl bg-white/90 p-4 border border-[#d4a345]/35 shadow-sm">
+            <h3 class="font-serif text-sm font-bold text-[#1a2234] flex items-center gap-1.5">
+              <span class="text-[#d9483b]">◆</span> 賽區職能與對局說明
+            </h3>
+            <p id="info-description" class="text-xs sm:text-sm text-slate-700 leading-relaxed mt-2">
+              載入中...
+            </p>
+          </div>
+
+          <!-- Rules & Schedule -->
+          <div class="rounded-2xl bg-white/90 p-4 border border-slate-200/80 shadow-sm">
+            <h3 id="info-highlights-title" class="font-serif text-sm font-bold text-[#1a2234] flex items-center gap-1.5">
+              <span class="text-[#2e7d63]">◆</span> 賽制規範與獎勵重點
+            </h3>
+            <ul id="info-highlights-list" class="mt-2.5 space-y-2 text-xs sm:text-sm text-slate-700">
+              <!-- Populated dynamically -->
+            </ul>
+          </div>
+
+          <!-- Tournament Committee Note -->
+          <div class="rounded-2xl bg-gradient-to-r from-[#f8f1e1] to-[#f2f6fc] p-3.5 border border-[#d4a345]/40 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-[#1a2234] text-[#f5c767] flex items-center justify-center font-serif font-black text-base shrink-0">
+              盃
+            </div>
+            <div>
+              <div id="info-host-title" class="text-xs font-bold text-[#1a2234]">主辦單位：中華民國圍棋文化推廣協會 × 雲端棋院</div>
+              <div id="info-host-note" class="text-[11px] text-slate-600 mt-0.5">一律分先，黑貼 3 又 3/4 子；符合晉升段標準者現場核發官方證書</div>
+            </div>
+          </div>
+
+          <!-- Unified CTA to Registration Form -->
+          <button id="btn-go-to-form" type="button"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#d9483b] to-[#b83227] hover:from-[#e35245] hover:to-[#c9392d] text-white font-bold text-sm shadow-lg transition active:scale-[0.98] flex items-center justify-center gap-2">
+            <span>報名參加本屆大賽</span>
+            <span>→</span>
+          </button>
+        </div>
+
+        <!-- VIEW B: Unified Tournament Registration Form -->
+        <form id="registration-form" class="hidden space-y-4" novalidate>
+          <div class="rounded-2xl bg-[#1a2234]/5 border border-[#1a2234]/15 p-3 text-xs text-slate-700 space-y-1">
+            <div class="font-serif font-bold text-[#1a2234]">🏆 2026 雲端棋境盃 · 全國圍棋大賽 統一報名表</div>
+            <div class="text-[11px] text-slate-600">比賽日期：2026 年 12 月 19 日（週六）08:30 報到 · 09:00 開賽</div>
+          </div>
+
+          <!-- Form Error Banner (Replaces alert()) -->
+          <div id="form-error-box" class="hidden rounded-xl bg-red-50 border border-red-300 text-red-700 px-3.5 py-2.5 text-xs font-medium">
+          </div>
+
+          <!-- 1. Contestant Name -->
+          <div>
+            <label for="input-name" class="block text-xs font-bold text-[#1a2234] mb-1">
+              參賽者姓名 <span class="text-[#d9483b]">*</span>
+            </label>
+            <input id="input-name" name="name" type="text" placeholder="請輸入選手真實姓名（例如：陳奕辰）" required
+              class="w-full rounded-xl bg-white border border-slate-300 focus:border-[#1d4f91] focus:ring-2 focus:ring-[#1d4f91]/20 px-3.5 py-2.5 text-sm text-[#1a2234] outline-none transition" />
+          </div>
+
+          <!-- 2. Phone Number -->
+          <div>
+            <label for="input-phone" class="block text-xs font-bold text-[#1a2234] mb-1">
+              聯絡電話 <span class="text-[#d9483b]">*</span>
+            </label>
+            <input id="input-phone" name="phone" type="tel" placeholder="例如：0912-345-678" required
+              class="w-full rounded-xl bg-white border border-slate-300 focus:border-[#1d4f91] focus:ring-2 focus:ring-[#1d4f91]/20 px-3.5 py-2.5 text-sm text-[#1a2234] outline-none transition" />
+          </div>
+
+          <!-- 3. Email -->
+          <div>
+            <label for="input-email" class="block text-xs font-bold text-[#1a2234] mb-1">
+              電子信箱 Email <span class="text-[#d9483b]">*</span>
+            </label>
+            <input id="input-email" name="email" type="email" placeholder="用於寄發賽前通知與電子參賽證" required
+              class="w-full rounded-xl bg-white border border-slate-300 focus:border-[#1d4f91] focus:ring-2 focus:ring-[#1d4f91]/20 px-3.5 py-2.5 text-sm text-[#1a2234] outline-none transition" />
+          </div>
+
+          <!-- 4. Date of Birth -->
+          <div>
+            <label for="input-dob" class="block text-xs font-bold text-[#1a2234] mb-1">
+              出生年月日 <span class="text-[#d9483b]">*</span>
+            </label>
+            <input id="input-dob" name="dob" type="date" required
+              class="w-full rounded-xl bg-white border border-slate-300 focus:border-[#1d4f91] focus:ring-2 focus:ring-[#1d4f91]/20 px-3.5 py-2.5 text-sm text-[#1a2234] outline-none transition" />
+          </div>
+
+          <!-- 5. Six Tournament Divisions -->
+          <div>
+            <label for="input-division" class="block text-xs font-bold text-[#1a2234] mb-1">
+              報名參賽組別（六大組別） <span class="text-[#d9483b]">*</span>
+            </label>
+            <select id="input-division" name="division"
+              class="w-full rounded-xl bg-white border border-slate-300 focus:border-[#1d4f91] focus:ring-2 focus:ring-[#1d4f91]/20 px-3.5 py-2.5 text-sm font-medium text-[#1a2234] outline-none transition">
+              <option value="high_dan" data-peak="tianyuan">高段冠軍組（業餘 6 段 ～ 7 段）｜天元主賽殿</option>
+              <option value="mid_dan" data-peak="liuyun">中高段組（業餘 4 段 ～ 5 段）｜流雲中段樓</option>
+              <option value="low_dan" data-peak="qingzhu">低段組（業餘 初段 ～ 3 段）｜青竹初段閣</option>
+              <option value="kyu_a" data-peak="songfeng">級位甲組（1 級 ～ 10 級）｜松風級位館</option>
+              <option value="kyu_b" data-peak="songfeng">級位乙組（11 級 ～ 20 級）｜松風級位館</option>
+              <option value="kyu_c" data-peak="songfeng">入門新秀組（21 級 ～ 30 級）｜松風級位館</option>
+            </select>
+          </div>
+
+          <!-- 6. Existing Go Rank Certificate Number -->
+          <div>
+            <label for="input-cert-id" class="block text-xs font-bold text-[#1a2234] mb-1">
+              現有棋力證書編號（段位組必填，級位組選填）
+            </label>
+            <input id="input-cert-id" name="certId" type="text" placeholder="例如：ROC-GO-1140892（無證書者可留空）"
+              class="w-full rounded-xl bg-white border border-slate-300 focus:border-[#1d4f91] focus:ring-2 focus:ring-[#1d4f91]/20 px-3.5 py-2.5 text-sm text-[#1a2234] outline-none transition" />
+          </div>
+
+          <!-- 7. Emergency Contact -->
+          <div>
+            <label for="input-emergency" class="block text-xs font-bold text-[#1a2234] mb-1">
+              緊急聯絡人與電話 <span class="text-[#d9483b]">*</span>
+            </label>
+            <input id="input-emergency" name="emergency" type="text" placeholder="例如：林雅婷 0922-888-999（母親）" required
+              class="w-full rounded-xl bg-white border border-slate-300 focus:border-[#1d4f91] focus:ring-2 focus:ring-[#1d4f91]/20 px-3.5 py-2.5 text-sm text-[#1a2234] outline-none transition" />
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#2e7d63] to-[#215c49] hover:from-[#368f72] hover:to-[#286d57] text-white font-bold text-sm shadow-lg transition active:scale-[0.98] flex items-center justify-center gap-2">
+            <span>🎴</span>
+            <span>送出報名並領取正式參賽證</span>
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </aside>
+
+  <!-- Official Tournament Pass Modal (「2026 雲端棋境盃 · 正式參賽證」) -->
+  <div id="pass-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#0f172a]/70 backdrop-blur-sm p-4">
+    <div class="relative w-full max-w-md rounded-3xl bg-[#fcf9f2] border-2 border-[#d4a345] shadow-2xl overflow-hidden animate-float">
+      <!-- Top Decorative Crest -->
+      <div class="bg-gradient-to-r from-[#1a2234] via-[#263659] to-[#1a2234] px-6 py-4 text-white flex items-center justify-between border-b-2 border-[#d4a345]">
+        <div class="flex items-center gap-2.5">
+          <span class="flex items-center">
+            <span class="w-4 h-4 rounded-full bg-black border border-white/60"></span>
+            <span class="w-4 h-4 rounded-full bg-white -ml-1.5 border border-black/30"></span>
+          </span>
+          <div>
+            <div class="text-[10px] tracking-widest text-[#f5c767] font-bold">2026 CLOUD GO CUP · OFFICIAL PASS</div>
+            <h3 class="font-serif text-base sm:text-lg font-black tracking-wider">2026 雲端棋境盃 · 正式參賽證</h3>
+          </div>
+        </div>
+        <button id="btn-close-pass-modal" type="button" class="no-print w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <!-- Pass Body -->
+      <div id="pass-modal-content" class="p-6 go-board-pattern space-y-4">
+        <!-- Populated dynamically with the active tournament pass -->
+      </div>
+
+      <!-- Pass Footer Actions -->
+      <div class="no-print px-6 py-4 bg-slate-100/90 border-t border-slate-200 flex flex-wrap gap-2">
+        <button id="btn-copy-pass-id" type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 text-[#1a2234] border border-slate-300 font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5">
+          <span>📋</span>
+          <span>複製編號</span>
+        </button>
+        <button id="btn-print-pass" type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-[#1a2234] hover:bg-[#293550] text-[#f5c767] font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5">
+          <span>🖨️</span>
+          <span>列印參賽證</span>
+        </button>
+        <button id="btn-register-another" type="button"
+          class="w-full py-2.5 px-3 rounded-xl bg-[#1d4f91] hover:bg-[#174078] text-white font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5">
+          <span>➕</span>
+          <span>繼續為其他選手報名</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-notification"
+    class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 rounded-full bg-[#1a2234]/95 text-white px-4 py-2 text-xs font-bold shadow-xl border border-[#d4a345]">
+    已複製參賽編號！
+  </div>
+
+  <!-- Main Three.js Application Logic -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. STRICT MAP BOUNDARY CONSTANTS & CLAMPING UTILITIES
+    // =========================================================================
+    const MAP_BOUNDS = {
+      minX: -62,
+      maxX: 62,
+      minZ: -62,
+      maxZ: 62,
+      maxRadius: 65,
+      targetMinY: 2,
+      targetMaxY: 30,
+      camMinY: 8,
+      camMaxRadius: 125,
+      barrierRadius: 68
+    };
+
+    // Clamp any 3D world position strictly inside the mountain valley map boundary
+    function clampHorizontalPoint(vec, maxR = MAP_BOUNDS.maxRadius) {
+      vec.x = THREE.MathUtils.clamp(vec.x, MAP_BOUNDS.minX, MAP_BOUNDS.maxX);
+      vec.z = THREE.MathUtils.clamp(vec.z, MAP_BOUNDS.minZ, MAP_BOUNDS.maxZ);
+      const r = Math.hypot(vec.x, vec.z);
+      if (r > maxR && r > 0.0001) {
+        const scale = maxR / r;
+        vec.x *= scale;
+        vec.z *= scale;
+      }
+      return vec;
+    }
+
+    function clampCharacterPosition(vec, minY = 1.0) {
+      clampHorizontalPoint(vec, MAP_BOUNDS.maxRadius);
+      if (vec.y < minY) {
+        vec.y = minY;
+      }
+      return vec;
+    }
+
+    // =========================================================================
+    // 2. SINGLE TOURNAMENT DATA: 7 DEDICATED TOURNAMENT ZONES ON 7 PEAKS
+    // =========================================================================
+    const TOURNAMENT_DATE = '2026 年 12 月 19 日（週六）08:30–17:30';
+
+    const PEAKS_DATA = [
+      {
+        id: 'tianyuan',
+        peakName: '天元主峰',
+        buildingName: '天元主賽殿',
+        shortLabel: '天元主峰 · 高段主賽場',
+        badge: '高段主賽場',
+        badgeColor: '#d9483b',
+        hoverTag: '天元主峰 · 天元主賽殿（六段～七段）',
+        title: '高段組主賽場（六段～七段）',
+        subtitle: '天元主峰｜天元主賽殿 · 冠軍爭霸區（瑞士制六輪）',
+        date: TOURNAMENT_DATE,
+        level: '業餘六段 ～ 七段（須檢附段位證書編號）',
+        location: '雲端棋境 · 天元主峰天元主賽殿',
+        fee: 'NT$ 800（含大會午餐與紀念摺扇）',
+        seats: '熱烈報名中（尚餘 24 席）',
+        defaultDivision: 'high_dan',
+        description:
+          '坐落於雲海中央最高峰的雙層重簷天守大殿「天元主賽殿」，為「2026 雲端棋境盃 · 全國圍棋大賽」高段冠軍組（業餘六段～七段）主戰場。全天進行瑞士制六輪積分循環對決，角逐本屆「天元棋王」最高榮譽。',
+        highlightsTitle: '高段組賽制與冠軍獎勵',
+        highlights: [
+          '冠軍頒發「2026 雲端棋境盃」純金箔銘牌獎盃與獎金 NT$ 30,000',
+          '亞軍獎金 NT$ 15,000、季軍獎金 NT$ 8,000、殿軍獎金 NT$ 4,000',
+          '採用數子法一律分先（黑貼 3 又 3/4 子），基本時限 20 分鐘讀秒 20 秒 2 次',
+          '決賽桌同步連線至落櫻觀戰台大棋盤進行現場解說'
+        ],
+        hostTitle: '大會審判長：周俊勳 職業九段領銜裁判委員會',
+        hostNote: '六段組勝率達中華民國圍棋協會晉升七段標準者，現場核發七段證書',
+        position: new THREE.Vector3(0, 0, 0),
+        height: 25,
+        baseRadius: 14.5,
+        roofColor: 0x223354,
+        accentColor: 0xd9483b,
+        foliageType: 'sakura',
+        cameraOffset: new THREE.Vector3(18, 16, 24)
+      },
+      {
+        id: 'liuyun',
+        peakName: '西峰',
+        buildingName: '流雲中段樓',
+        shortLabel: '西峰 · 中高段賽場',
+        badge: '中高段組',
+        badgeColor: '#2563eb',
+        hoverTag: '西峰 · 流雲中段樓（四段～五段）',
+        title: '中高段組賽場（四段～五段）',
+        subtitle: '西峰｜流雲中段樓 · 業餘四段至五段對局區',
+        date: TOURNAMENT_DATE,
+        level: '業餘四段 ～ 五段（依現有段位分組）',
+        location: '雲端棋境 · 西峰流雲中段樓',
+        fee: 'NT$ 800（含大會午餐與紀念摺扇）',
+        seats: '熱烈報名中（尚餘 31 席）',
+        defaultDivision: 'mid_dan',
+        description:
+          '高聳於西側雲海懸崖之上的重簷樓閣「流雲中段樓」，專設為本屆大賽中高段組（四段組、五段組）對弈賽區。四段與五段各自獨立編排瑞士制六輪賽程，讓實力相近的棋士盡情施展算路與大局觀。',
+        highlightsTitle: '中高段組賽程與晉段辦法',
+        highlights: [
+          '五段組全勝或 5 勝 1 負達晉升標準者，依規定報請晉升業餘六段',
+          '四段組達晉升標準者現場申請核發中華民國圍棋協會五段證書',
+          '各組前四名頒發專屬獎盃與獎狀，五至八名頒發優勝獎牌',
+          '09:00 準時開賽，上午進行三輪、午休後 13:00 進行後三輪對局'
+        ],
+        hostTitle: '分區裁判長：陳詩淵 職業九段 & 段位審核組',
+        hostNote: '報名時請確實填寫現有四段或五段證書編號以利電腦編排',
+        position: new THREE.Vector3(-32, 0, -5),
+        height: 19.5,
+        baseRadius: 11.5,
+        roofColor: 0x263c6e,
+        accentColor: 0x3b82f6,
+        foliageType: 'sakura',
+        cameraOffset: new THREE.Vector3(-17, 14, 20)
+      },
+      {
+        id: 'qingzhu',
+        peakName: '東峰',
+        buildingName: '青竹初段閣',
+        shortLabel: '東峰 · 低段組賽場',
+        badge: '低段組',
+        badgeColor: '#2e7d63',
+        hoverTag: '東峰 · 青竹初段閣（初段～三段）',
+        title: '低段組賽場（初段～三段）',
+        subtitle: '東峰｜青竹初段閣 · 業餘初段至三段對局區',
+        date: TOURNAMENT_DATE,
+        level: '業餘初段 ～ 三段（各段位獨立編組）',
+        location: '雲端棋境 · 東峰青竹初段閣',
+        fee: 'NT$ 800（含大會午餐與紀念摺扇）',
+        seats: '熱烈報名中（尚餘 38 席）',
+        defaultDivision: 'low_dan',
+        description:
+          '翠綠竹林環繞的「青竹初段閣」，為「2026 雲端棋境盃」低段組（初段、二段、三段）專屬賽場。清幽雅緻的竹林山風助選手沉心靜氣，在六輪積分賽中穩健發揮、邁向更高段位。',
+        highlightsTitle: '低段組賽制與獎勵說明',
+        highlights: [
+          '初段組、二段組、三段組各自採瑞士制六輪積分賽制',
+          '各組前四名頒發「雲端棋境盃」琉璃獎盃與官方榮譽獎狀',
+          '符合晉升段規定者，當日閉幕典禮即可領取正式晉段證書',
+          '每輪對局間隔設有 15 分鐘茶水休息時間，保持最佳競技狀態'
+        ],
+        hostTitle: '分區裁判長：蘇聖芳 職業四段 & 大會裁判組',
+        hostNote: '每方基本時限 20 分鐘，讀秒 20 秒 2 次，遲到逾 15 分鐘裁定敗',
+        position: new THREE.Vector3(31, 0, -7),
+        height: 17.5,
+        baseRadius: 11.2,
+        roofColor: 0x1e564c,
+        accentColor: 0x3aa675,
+        foliageType: 'bamboo',
+        cameraOffset: new THREE.Vector3(16, 13, 19)
+      },
+      {
+        id: 'songfeng',
+        peakName: '南峰',
+        buildingName: '松風級位館',
+        shortLabel: '南峰 · 級位組賽場',
+        badge: '級位組賽場',
+        badgeColor: '#b45309',
+        hoverTag: '南峰 · 松風級位館（1級～30級）',
+        title: '級位組賽場（1 級～30 級）',
+        subtitle: '南峰｜松風級位館 · 級位甲組・級位乙組・入門新秀組',
+        date: TOURNAMENT_DATE,
+        level: '業餘 1 級 ～ 30 級（依級位細分三組競賽）',
+        location: '雲端棋境 · 南峰松風級位館',
+        fee: 'NT$ 700（含大會午餐與完賽紀念勳章）',
+        seats: '熱烈報名中（尚餘 45 席）',
+        defaultDivision: 'kyu_a',
+        description:
+          '古松環繞的八角重簷「松風級位館」，專為 1 級至 30 級棋士設立！依棋力細分為「級位甲組（1K–10K）」、「級位乙組（11K–20K）」與「入門新秀組（21K–30K，採用 13 路棋盤）」，讓不同階段的選手都能享受公平競技的樂趣。',
+        highlightsTitle: '級位三大組別編排與獎勵',
+        highlights: [
+          '級位甲組（1–10級）優勝達標者，可現場申請晉升中華民國圍棋協會初段',
+          '級位乙組（11–20級）採 19 路標準棋盤，五輪積分賽決出前八強',
+          '入門新秀組（21–30級）採 13 路棋盤，完賽皆獲頒級位認證證書與紀念徽章',
+          '各組前四名頒發獎盃，五至八名頒發優勝獎牌鼓勵棋士持續精進'
+        ],
+        hostTitle: '分區裁判長：王元均 職業九段 & 級位組裁判團隊',
+        hostNote: '無級位證書者可依實際棋力自由選擇級位乙組或入門新秀組報名',
+        position: new THREE.Vector3(15, 0, 26),
+        height: 16,
+        baseRadius: 10.5,
+        roofColor: 0x3d2c24,
+        accentColor: 0xd97706,
+        foliageType: 'pine',
+        cameraOffset: new THREE.Vector3(14, 12, 18)
+      },
+      {
+        id: 'guanxing',
+        peakName: '北峰',
+        buildingName: '觀星報到處',
+        shortLabel: '北峰 · 選手報到檢錄',
+        badge: '報到檢錄中心',
+        badgeColor: '#7c3aed',
+        hoverTag: '北峰 · 觀星報到處（08:30 選手報到）',
+        title: '選手報到與檢錄中心',
+        subtitle: '北峰｜觀星報到處 · 08:30 報到・領取參賽證與首輪對陣表',
+        date: TOURNAMENT_DATE,
+        level: '全體六大組別參賽選手',
+        location: '雲端棋境 · 北峰觀星報到處大廳',
+        fee: '憑線上報名生成之「正式參賽證」免費快速檢錄',
+        seats: '報到時間：2026/12/19（六）08:30 – 08:55',
+        defaultDivision: 'high_dan',
+        description:
+          '位於北側星輝峰頂的「觀星報到處」，為本屆大賽唯一指定選手報到與資格檢錄中心。所有已完成線上報名的選手，請於比賽當日 08:30 至 08:55 攜帶「2026 雲端棋境盃 · 正式參賽證」（電子截圖或紙本列印皆可）至此完成檢錄。',
+        highlightsTitle: '比賽當日流程時間表',
+        highlights: [
+          '08:30 – 08:55｜選手報到檢錄、領取大會紀念摺扇與首輪桌次卡',
+          '08:55 – 09:00｜開幕典禮、審判長宣讀比賽規則（各賽區同步連線）',
+          '09:00 – 12:00｜上午場第一輪至第三輪對局（12:00 領取大會精緻午餐）',
+          '13:00 – 17:00｜下午場第四輪至第六輪對局，17:10 舉行頒獎閉幕典禮'
+        ],
+        hostTitle: '大會報到組：雲端棋境盃競賽資訊中心',
+        hostNote: '段位組選手報到時請同步出示段位證書（或證書照片）供核對',
+        position: new THREE.Vector3(-15, 0, -31),
+        height: 22.5,
+        baseRadius: 11.8,
+        roofColor: 0x241e4e,
+        accentColor: 0x8b5cf6,
+        foliageType: 'sakura',
+        cameraOffset: new THREE.Vector3(-15, 15, 21)
+      },
+      {
+        id: 'yinwu',
+        peakName: '隱霧峰',
+        buildingName: '隱霧裁判亭',
+        shortLabel: '隱霧峰 · 規則與獎勵',
+        badge: '規則與獎勵',
+        badgeColor: '#0d9488',
+        hoverTag: '隱霧峰 · 隱霧裁判亭（賽制規則與總獎金）',
+        title: '大賽賽制規則與獎勵辦法',
+        subtitle: '隱霧峰｜隱霧裁判亭 · 官方競賽規程與獎項總覽',
+        date: TOURNAMENT_DATE,
+        level: '全體參賽選手與裁判團隊共同遵循',
+        location: '雲端棋境 · 隱霧峰隱霧裁判亭',
+        fee: '本屆大賽總獎金與獎品總值逾 NT$ 120,000',
+        seats: '比賽諮詢專線：(04) 2392-2026',
+        defaultDivision: 'high_dan',
+        description:
+          '雲霧繚繞的「隱霧裁判亭」為大會仲裁與競賽規程公布處。本屆大賽全面採用中華民國圍棋協會最新審定規則，確保每一盤對局均在公平、公正、公開的環境下進行。',
+        highlightsTitle: '競賽核心規程與獎勵總覽',
+        highlights: [
+          '【勝負判定】：19 路棋盤一律分先，黑貼 3 又 3/4 子（黑 185 子勝）；13 路黑貼 3 又 3/4 子（黑 89 子勝）',
+          '【計時規範】：各組每方基本時限 20 分鐘，讀秒 20 秒 2 次，超時即判負',
+          '【賽場紀律】：對局期間手機及電子設備須完全關機，違者經裁判確認判負',
+          '【爭議裁決】：若遇雙活、長生或特殊棋形爭議，請立即舉手暫停計時器由裁判長裁定'
+        ],
+        hostTitle: '仲裁委員會：2026 雲端棋境盃競賽仲裁團',
+        hostNote: '對賽程編排或晉段資格有任何疑問，皆可於現場至隱霧裁判亭洽詢',
+        position: new THREE.Vector3(-28, 0, 23),
+        height: 13.5,
+        baseRadius: 9.2,
+        roofColor: 0x284b47,
+        accentColor: 0x14b8a6,
+        foliageType: 'bamboo',
+        cameraOffset: new THREE.Vector3(-13, 10, 16)
+      },
+      {
+        id: 'luoying',
+        peakName: '落櫻峰',
+        buildingName: '落櫻觀戰台',
+        shortLabel: '落櫻峰 · 直播觀戰台',
+        badge: '決賽直播觀戰',
+        badgeColor: '#db2777',
+        hoverTag: '落櫻峰 · 落櫻觀戰台（冠亞軍大棋盤直播）',
+        title: '冠亞軍大棋盤直播與親友觀戰席',
+        subtitle: '落櫻峰｜落櫻觀戰台 · 職業棋士同步大盤解說與選手休息區',
+        date: TOURNAMENT_DATE,
+        level: '參賽選手家屬、陪同親友及圍棋愛好者',
+        location: '雲端棋境 · 落櫻峰落櫻觀戰台',
+        fee: '選手陪同親友免費入席觀戰（限額 120 席）',
+        seats: '觀戰席開放時段：09:00 – 17:30',
+        defaultDivision: 'high_dan',
+        description:
+          '粉櫻紛飛的「落櫻觀戰台」設有 2 公尺巨型立式磁吸大棋盤與雲海休憩茶座，為陪伴選手前來的家長與親友提供舒適觀戰空間。下午 14:30 起將由職業棋士現場直播解說高段組決賽焦點對局！',
+        highlightsTitle: '觀戰台特色服務與直播時段',
+        highlights: [
+          '14:30 – 16:30｜高段冠軍組第五、六輪焦點對局職業棋士大盤現場解說',
+          '設有「即時戰績查詢看板」，同步更新七大賽區各輪積分與對陣表',
+          '提供免費高山熱茶與休憩座位，並設有櫻花鳥居紀念拍照打卡區',
+          '17:10 閉幕頒獎典禮於落櫻觀戰台與天元主賽殿同步舉行'
+        ],
+        hostTitle: '大盤解說嘉賓：許皓鋐 職業九段 & 黑嘉嘉 圍棋推廣大使',
+        hostNote: '為維護賽場安靜，陪同親友請於落櫻觀戰台休憩，勿進入各組對局室',
+        position: new THREE.Vector3(29, 0, -29),
+        height: 14.5,
+        baseRadius: 9.5,
+        roofColor: 0x5c2d38,
+        accentColor: 0xec4899,
+        foliageType: 'sakura',
+        cameraOffset: new THREE.Vector3(14, 11, 16)
+      }
+    ];
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, RENDERER, SKY DOME & CEL-SHADING SETUP
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xd2ecff, 0.0041);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 500);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 42, 74);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 9, -2);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    // Prevent browser context menu on right-click pan
+    renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // OrbitControls configured with strict map boundaries:
+    // - Left-Click Drag: Rotate angle & direction
+    // - Right-Click Drag: Pan horizontally across map (screenSpacePanning = false)
+    // - Scroll Wheel: Zoom in & out
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.rotateSpeed = 0.78;
+    controls.panSpeed = 0.9;
+    controls.zoomSpeed = 1.15;
+    controls.screenSpacePanning = false; // Horizontal ground-plane panning
+    controls.minDistance = 18;
+    controls.maxDistance = 130;
+    controls.minPolarAngle = 0.14;
+    controls.maxPolarAngle = Math.PI * 0.45; // Strictly above cloud sea floor
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN
+    };
+
+    // Enforce strict Camera & Target bounds every frame
+    function clampCameraAndTarget() {
+      // 1. Clamp OrbitControls target strictly inside [-62, 62], y in [2, 30], radius <= 65
+      clampHorizontalPoint(controls.target, MAP_BOUNDS.maxRadius);
+      controls.target.y = THREE.MathUtils.clamp(
+        controls.target.y,
+        MAP_BOUNDS.targetMinY,
+        MAP_BOUNDS.targetMaxY
+      );
+
+      // 2. Clamp Camera height (>= 8) and horizontal radius (<= 125)
+      if (camera.position.y < MAP_BOUNDS.camMinY) {
+        camera.position.y = MAP_BOUNDS.camMinY;
+      }
+      const camR = Math.hypot(camera.position.x, camera.position.z);
+      if (camR > MAP_BOUNDS.camMaxRadius && camR > 0.0001) {
+        const scale = MAP_BOUNDS.camMaxRadius / camR;
+        camera.position.x *= scale;
+        camera.position.z *= scale;
+      }
+    }
+
+    // Custom 4-Step Cel-Shaded Gradient Texture
+    function createToonGradientMap() {
+      const colors = new Uint8Array([
+        88, 102, 130, 255,   // Deep cool anime shadow
+        150, 168, 192, 255,  // Mid shadow
+        215, 224, 232, 255,  // Lit base
+        255, 255, 255, 255   // Bright sunlight highlight
+      ]);
+      const tex = new THREE.DataTexture(colors, 4, 1, THREE.RGBAFormat);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const toonGradientMap = createToonGradientMap();
+
+    // Helper: Create Anime Mesh with Inverted-Hull Ink Outline
+    function createOutlinedMesh(geometry, material, outlineColor = 0x1a2234, outlineThickness = 0.045) {
+      const group = new THREE.Group();
+      const mainMesh = new THREE.Mesh(geometry, material);
+      mainMesh.castShadow = true;
+      mainMesh.receiveShadow = true;
+      group.add(mainMesh);
+
+      if (outlineThickness > 0) {
+        const outlineGeo = geometry.clone();
+        const posAttr = outlineGeo.attributes.position;
+        const normAttr = outlineGeo.attributes.normal;
+        if (posAttr && normAttr) {
+          for (let i = 0; i < posAttr.count; i++) {
+            posAttr.setXYZ(
+              i,
+              posAttr.getX(i) + normAttr.getX(i) * outlineThickness,
+              posAttr.getY(i) + normAttr.getY(i) * outlineThickness,
+              posAttr.getZ(i) + normAttr.getZ(i) * outlineThickness
+            );
+          }
+          posAttr.needsUpdate = true;
+        }
+        const outlineMat = new THREE.MeshBasicMaterial({
+          color: outlineColor,
+          side: THREE.BackSide
+        });
+        const outlineMesh = new THREE.Mesh(outlineGeo, outlineMat);
+        group.add(outlineMesh);
+      }
+
+      return group;
+    }
+
+    // =========================================================================
+    // 4. ANIME SKY DOME, LIGHTING, SEA OF CLOUDS & SPIRIT BOUNDARY BARRIER
+    // =========================================================================
+    function buildAnimeSkyDome() {
+      const skyGeo = new THREE.SphereGeometry(280, 32, 24);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          topColor: { value: new THREE.Color(0x1b5eb8) },
+          midColor: { value: new THREE.Color(0x5bb5f5) },
+          horizonColor: { value: new THREE.Color(0xe6f6ff) },
+          sunDirection: { value: new THREE.Vector3(0.45, 0.55, -0.7).normalize() },
+          sunColor: { value: new THREE.Color(0xfff4d2) }
+        },
+        vertexShader: `
+          varying vec3 vWorldPosition;
+          void main() {
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPosition = worldPosition.xyz;
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 midColor;
+          uniform vec3 horizonColor;
+          uniform vec3 sunDirection;
+          uniform vec3 sunColor;
+          varying vec3 vWorldPosition;
+
+          void main() {
+            vec3 dir = normalize(vWorldPosition);
+            float h = clamp(dir.y, 0.0, 1.0);
+            vec3 sky = mix(horizonColor, midColor, smoothstep(0.0, 0.28, h));
+            sky = mix(sky, topColor, smoothstep(0.25, 0.88, h));
+
+            float sunDot = max(dot(dir, sunDirection), 0.0);
+            sky += sunColor * pow(sunDot, 10.0) * 0.38;
+            sky += vec3(1.0, 0.98, 0.9) * smoothstep(0.996, 0.9995, sunDot) * 0.95;
+
+            gl_FragColor = vec4(sky, 1.0);
+          }
+        `
+      });
+      const skyDome = new THREE.Mesh(skyGeo, skyMat);
+      scene.add(skyDome);
+    }
+    buildAnimeSkyDome();
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0x9bd4ff, 0x3b6e52, 0.85);
+    hemiLight.position.set(0, 80, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff3dc, 1.75);
+    sunLight.position.set(45, 72, -55);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 190;
+    const d = 64;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const rimLight = new THREE.DirectionalLight(0x8ecae6, 0.45);
+    rimLight.position.set(-40, 28, 45);
+    scene.add(rimLight);
+
+    // Sea of Clouds Base & Drifting Clouds (strictly within boundary radius)
+    const driftingClouds = [];
+    function buildSeaOfClouds() {
+      const seaGeo = new THREE.PlaneGeometry(460, 460, 48, 48);
+      seaGeo.rotateX(-Math.PI / 2);
+      const pos = seaGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const wave = Math.sin(x * 0.05) * 1.4 + Math.cos(z * 0.05) * 1.4;
+        pos.setY(i, -1.5 + wave);
+      }
+      seaGeo.computeVertexNormals();
+
+      const seaMat = new THREE.MeshToonMaterial({
+        color: 0xe6f4ff,
+        gradientMap: toonGradientMap
+      });
+      const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+      seaMesh.receiveShadow = true;
+      scene.add(seaMesh);
+
+      const mistGeo = new THREE.PlaneGeometry(420, 420);
+      mistGeo.rotateX(-Math.PI / 2);
+      const mistMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.42
+      });
+      const mistMesh = new THREE.Mesh(mistGeo, mistMat);
+      mistMesh.position.y = 0.4;
+      scene.add(mistMesh);
+
+      const cloudMat = new THREE.MeshToonMaterial({
+        color: 0xffffff,
+        gradientMap: toonGradientMap
+      });
+      const cloudShadowTintMat = new THREE.MeshToonMaterial({
+        color: 0xdbeeff,
+        gradientMap: toonGradientMap
+      });
+      const puffGeo = new THREE.IcosahedronGeometry(1, 2);
+
+      for (let c = 0; c < 44; c++) {
+        const cluster = new THREE.Group();
+        const puffCount = 4 + Math.floor(Math.random() * 5);
+        for (let p = 0; p < puffCount; p++) {
+          const sx = 2.4 + Math.random() * 3.4;
+          const sy = 1.1 + Math.random() * 1.5;
+          const sz = 2.2 + Math.random() * 3.0;
+          const mat = p === 0 ? cloudShadowTintMat : cloudMat;
+          const puff = new THREE.Mesh(puffGeo, mat);
+          puff.scale.set(sx, sy, sz);
+          puff.position.set(
+            (p - puffCount / 2) * 2.3 + (Math.random() - 0.5) * 1.4,
+            Math.random() * 0.9,
+            (Math.random() - 0.5) * 2.8
+          );
+          cluster.add(puff);
+        }
+
+        const angle = (c / 44) * Math.PI * 2 + Math.random() * 0.3;
+        const radius = 14 + Math.random() * 50; // Stay within R = 64
+        const isHighCloud = c > 32;
+        cluster.position.set(
+          Math.cos(angle) * radius,
+          isHighCloud ? (22 + Math.random() * 15) : (0.5 + Math.random() * 4.0),
+          Math.sin(angle) * radius
+        );
+        const globalScale = isHighCloud ? (0.7 + Math.random() * 0.55) : (0.9 + Math.random() * 1.0);
+        cluster.scale.setScalar(globalScale);
+        cluster.rotation.y = Math.random() * Math.PI * 2;
+
+        scene.add(cluster);
+        driftingClouds.push({
+          mesh: cluster,
+          speed: (0.35 + Math.random() * 0.6) * (isHighCloud ? 1.35 : 0.75),
+          baseY: cluster.position.y,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+    buildSeaOfClouds();
+
+    // Poetic Anime Cloud-Sea Spirit Boundary Barrier (雲海結界微光環 at R = 68) + Distant Horizon Mountains
+    let barrierOuterRing = null;
+    let barrierInnerRing = null;
+    const barrierPillars = [];
+
+    function buildSpiritBoundaryAndHorizon() {
+      const R = MAP_BOUNDS.barrierRadius; // 68
+      const boundaryGroup = new THREE.Group();
+
+      // 1. Luminous Outer & Inner Spirit Barrier Rings floating over the Cloud Sea
+      const outerRingGeo = new THREE.RingGeometry(R - 0.35, R + 0.45, 128);
+      outerRingGeo.rotateX(-Math.PI / 2);
+      const outerRingMat = new THREE.MeshBasicMaterial({
+        color: 0xf5c767,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.55
+      });
+      barrierOuterRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+      barrierOuterRing.position.y = 0.72;
+      boundaryGroup.add(barrierOuterRing);
+
+      const innerRingGeo = new THREE.RingGeometry(R - 1.6, R - 1.25, 128);
+      innerRingGeo.rotateX(-Math.PI / 2);
+      const innerRingMat = new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.42
+      });
+      barrierInnerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
+      barrierInnerRing.position.y = 0.68;
+      boundaryGroup.add(barrierInnerRing);
+
+      // 2. Vertical Translucent Energy Curtain Band (Subtle Anime结界光幕)
+      const curtainGeo = new THREE.CylinderGeometry(R, R, 3.2, 96, 1, true);
+      const curtainMat = new THREE.MeshBasicMaterial({
+        color: 0xbae6fd,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.12,
+        depthWrite: false
+      });
+      const curtainMesh = new THREE.Mesh(curtainGeo, curtainMat);
+      curtainMesh.position.y = 2.1;
+      boundaryGroup.add(curtainMesh);
+
+      // 3. 24 Floating Spirit Boundary Markers (雲海結界石燈柱) along R = 68
+      const pillarMat = new THREE.MeshToonMaterial({ color: 0xf8fafc, gradientMap: toonGradientMap });
+      const orbMat = new THREE.MeshBasicMaterial({ color: 0xffdf78 });
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2;
+        const bx = Math.cos(ang) * R;
+        const bz = Math.sin(ang) * R;
+
+        const marker = new THREE.Group();
+        const post = createOutlinedMesh(
+          new THREE.CylinderGeometry(0.22, 0.35, 2.2, 6),
+          pillarMat,
+          0x1d4f91,
+          0.03
+        );
+        post.position.y = 1.1;
+        marker.add(post);
+
+        const cap = createOutlinedMesh(
+          new THREE.ConeGeometry(0.55, 0.45, 4),
+          pillarMat,
+          0x1d4f91,
+          0.03
+        );
+        cap.rotation.y = Math.PI / 4;
+        cap.position.y = 2.4;
+        marker.add(cap);
+
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), orbMat);
+        orb.position.y = 3.05;
+        marker.add(orb);
+
+        marker.position.set(bx, 0.5, bz);
+        marker.rotation.y = -ang;
+        boundaryGroup.add(marker);
+        barrierPillars.push({ orb, baseY: 3.05, phase: i * 0.5 });
+      }
+
+      scene.add(boundaryGroup);
+
+      // 4. Distant Horizon Silhouette Mountain Range (遠景環抱山脈 at R = 122 ~ 158)
+      const distantMat = new THREE.MeshToonMaterial({
+        color: 0x8fb8de,
+        gradientMap: toonGradientMap,
+        flatShading: true
+      });
+      const distantCount = 16;
+      for (let m = 0; m < distantCount; m++) {
+        const ang = (m / distantCount) * Math.PI * 2 + 0.18;
+        const distR = 124 + (m % 3) * 14;
+        const mh = 22 + (m % 4) * 8;
+        const mr = 22 + (m % 3) * 7;
+
+        const mGeo = new THREE.ConeGeometry(mr, mh, 7, 2);
+        const mPos = mGeo.attributes.position;
+        for (let k = 0; k < mPos.count; k++) {
+          const vx = mPos.getX(k);
+          const vy = mPos.getY(k);
+          const vz = mPos.getZ(k);
+          if (vy < mh * 0.45) {
+            const vAng = Math.atan2(vz, vx);
+            const ripple = 1 + Math.sin(vAng * 4 + m) * 0.16;
+            mPos.setX(k, vx * ripple);
+            mPos.setZ(k, vz * ripple);
+          }
+        }
+        mGeo.computeVertexNormals();
+
+        const mMesh = new THREE.Mesh(mGeo, distantMat);
+        mMesh.position.set(Math.cos(ang) * distR, mh * 0.42 - 2, Math.sin(ang) * distR);
+        scene.add(mMesh);
+      }
+    }
+    buildSpiritBoundaryAndHorizon();
+
+    // =========================================================================
+    // 5. PROCEDURAL ANIME MOUNTAINS & TRADITIONAL TOURNAMENT PAVILIONS
+    // =========================================================================
+    const interactivePeakGroups = [];
+    const peakStateMap = new Map();
+    const animatedLanterns = [];
+
+    function pseudoRandom(seed) {
+      const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+      return x - Math.floor(x);
+    }
+
+    function buildAnimeTree(type, scale = 1) {
+      const tree = new THREE.Group();
+
+      if (type === 'bamboo') {
+        const stalkMat = new THREE.MeshToonMaterial({ color: 0x3fa35d, gradientMap: toonGradientMap });
+        const leafMat = new THREE.MeshToonMaterial({ color: 0x5cc976, gradientMap: toonGradientMap });
+        for (let i = 0; i < 4; i++) {
+          const h = (2.6 + pseudoRandom(i + scale * 10) * 1.8) * scale;
+          const stalkGeo = new THREE.CylinderGeometry(0.08 * scale, 0.11 * scale, h, 6);
+          const stalk = createOutlinedMesh(stalkGeo, stalkMat, 0x163824, 0.025);
+          const ox = (i - 1.5) * 0.32 * scale;
+          const oz = ((i % 2) - 0.5) * 0.3 * scale;
+          stalk.position.set(ox, h / 2, oz);
+          stalk.rotation.z = (i - 1.5) * 0.04;
+          tree.add(stalk);
+
+          const leafGeo = new THREE.ConeGeometry(0.55 * scale, 1.1 * scale, 5);
+          const leaf = createOutlinedMesh(leafGeo, leafMat, 0x163824, 0.025);
+          leaf.position.set(ox, h * 0.85, oz);
+          tree.add(leaf);
+        }
+        return tree;
+      }
+
+      const trunkMat = new THREE.MeshToonMaterial({ color: 0x4a3228, gradientMap: toonGradientMap });
+      const trunkGeo = new THREE.CylinderGeometry(0.14 * scale, 0.28 * scale, 1.7 * scale, 6);
+      const trunk = createOutlinedMesh(trunkGeo, trunkMat, 0x1a2234, 0.03);
+      trunk.position.y = 0.85 * scale;
+      tree.add(trunk);
+
+      if (type === 'sakura') {
+        const blossomLight = new THREE.MeshToonMaterial({ color: 0xffb7d5, gradientMap: toonGradientMap });
+        const blossomDeep = new THREE.MeshToonMaterial({ color: 0xff8ab8, gradientMap: toonGradientMap });
+        const puffs = [
+          { x: 0, y: 2.0, z: 0, r: 1.05, mat: blossomLight },
+          { x: -0.65, y: 1.75, z: 0.3, r: 0.78, mat: blossomDeep },
+          { x: 0.65, y: 1.8, z: -0.25, r: 0.82, mat: blossomLight },
+          { x: 0.1, y: 2.45, z: 0.2, r: 0.72, mat: blossomLight }
+        ];
+        puffs.forEach((p) => {
+          const geo = new THREE.IcosahedronGeometry(p.r * scale, 1);
+          const puff = createOutlinedMesh(geo, p.mat, 0x3b1d2e, 0.035);
+          puff.position.set(p.x * scale, p.y * scale, p.z * scale);
+          tree.add(puff);
+        });
+      } else {
+        const pineLight = new THREE.MeshToonMaterial({ color: 0x2d8a56, gradientMap: toonGradientMap });
+        const pineDark = new THREE.MeshToonMaterial({ color: 0x1e633d, gradientMap: toonGradientMap });
+        const pads = [
+          { x: 0, y: 1.65, z: 0, rx: 1.25, ry: 0.38, mat: pineDark },
+          { x: -0.55, y: 2.05, z: 0.25, rx: 0.85, ry: 0.32, mat: pineLight },
+          { x: 0.45, y: 2.25, z: -0.2, rx: 0.9, ry: 0.34, mat: pineLight },
+          { x: 0, y: 2.65, z: 0, rx: 0.65, ry: 0.3, mat: pineLight }
+        ];
+        pads.forEach((p) => {
+          const geo = new THREE.CylinderGeometry(p.rx * 0.65 * scale, p.rx * scale, p.ry * scale, 7);
+          const pad = createOutlinedMesh(geo, p.mat, 0x132b1e, 0.035);
+          pad.position.set(p.x * scale, p.y * scale, p.z * scale);
+          tree.add(pad);
+        });
+      }
+
+      return tree;
+    }
+
+    function buildStoneLantern(scale = 1) {
+      const group = new THREE.Group();
+      const stoneMat = new THREE.MeshToonMaterial({ color: 0x9aa5b4, gradientMap: toonGradientMap });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffdf78 });
+
+      const post = createOutlinedMesh(new THREE.CylinderGeometry(0.14 * scale, 0.22 * scale, 0.9 * scale, 6), stoneMat, 0x1a2234, 0.025);
+      post.position.y = 0.45 * scale;
+      group.add(post);
+
+      const fireBox = new THREE.Mesh(new THREE.BoxGeometry(0.36 * scale, 0.34 * scale, 0.36 * scale), glowMat);
+      fireBox.position.y = 1.05 * scale;
+      group.add(fireBox);
+
+      const cap = createOutlinedMesh(new THREE.ConeGeometry(0.45 * scale, 0.32 * scale, 4), stoneMat, 0x1a2234, 0.025);
+      cap.rotation.y = Math.PI / 4;
+      cap.position.y = 1.36 * scale;
+      group.add(cap);
+
+      return group;
+    }
+
+    function buildCurvedRoof(width, depth, height, roofColor, trimColor = 0xf5c767) {
+      const roofGroup = new THREE.Group();
+      const roofMat = new THREE.MeshToonMaterial({ color: roofColor, gradientMap: toonGradientMap });
+      const trimMat = new THREE.MeshToonMaterial({ color: trimColor, gradientMap: toonGradientMap });
+
+      const geo = new THREE.CylinderGeometry(width * 0.16, width * 0.76, height, 4, 4);
+      geo.rotateY(Math.PI / 4);
+      geo.scale(1, 1, depth / width);
+
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const normY = (y + height / 2) / height;
+        const flare = Math.pow(1 - normY, 2.2) * 0.24;
+        pos.setX(i, pos.getX(i) * (1 + flare));
+        pos.setZ(i, pos.getZ(i) * (1 + flare));
+      }
+      geo.computeVertexNormals();
+
+      const roofMesh = createOutlinedMesh(geo, roofMat, 0x141b29, 0.045);
+      roofGroup.add(roofMesh);
+
+      const ridgeGeo = new THREE.BoxGeometry(width * 0.34, height * 0.16, depth * 0.14);
+      const ridge = createOutlinedMesh(ridgeGeo, trimMat, 0x141b29, 0.03);
+      ridge.position.y = height * 0.52;
+      roofGroup.add(ridge);
+
+      const finialGeo = new THREE.SphereGeometry(height * 0.16, 8, 8);
+      const finial = createOutlinedMesh(finialGeo, trimMat, 0x141b29, 0.03);
+      finial.position.y = height * 0.68;
+      roofGroup.add(finial);
+
+      return roofGroup;
+    }
+
+    function buildSummitPavilion(peak) {
+      const dojo = new THREE.Group();
+      const isMain = peak.id === 'tianyuan';
+      const isPagoda = peak.id === 'liuyun' || peak.id === 'guanxing';
+      const isOctagonal = peak.id === 'songfeng';
+      const isOpenPavilion = isOctagonal || peak.id === 'yinwu';
+      const scale = isMain ? 1.32 : (peak.id === 'yinwu' || peak.id === 'luoying' ? 0.94 : 1.05);
+
+      const stoneMat = new THREE.MeshToonMaterial({ color: 0x8b95a5, gradientMap: toonGradientMap });
+      const woodMat = new THREE.MeshToonMaterial({ color: 0xb8382c, gradientMap: toonGradientMap });
+      const darkWoodMat = new THREE.MeshToonMaterial({ color: 0x3b2720, gradientMap: toonGradientMap });
+      const shojiMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+      const lanternMat = new THREE.MeshBasicMaterial({ color: 0xff6b4a });
+
+      const baseW = 5.4 * scale;
+      const baseD = 4.6 * scale;
+      const baseGeo = isOctagonal
+        ? new THREE.CylinderGeometry(baseW * 0.56, baseW * 0.62, 0.75 * scale, 8)
+        : new THREE.BoxGeometry(baseW, 0.75 * scale, baseD);
+      const baseMesh = createOutlinedMesh(baseGeo, stoneMat, 0x1a2234, 0.04);
+      baseMesh.position.y = 0.375 * scale;
+      dojo.add(baseMesh);
+
+      const deckGeo = isOctagonal
+        ? new THREE.CylinderGeometry(baseW * 0.6, baseW * 0.6, 0.22 * scale, 8)
+        : new THREE.BoxGeometry(baseW * 1.08, 0.22 * scale, baseD * 1.08);
+      const deckMesh = createOutlinedMesh(deckGeo, darkWoodMat, 0x1a2234, 0.03);
+      deckMesh.position.y = 0.82 * scale;
+      dojo.add(deckMesh);
+
+      const hallW = 3.8 * scale;
+      const hallH = 2.2 * scale;
+      const hallD = 3.1 * scale;
+
+      if (!isOpenPavilion) {
+        const hallGeo = new THREE.BoxGeometry(hallW, hallH, hallD);
+        const hallMesh = createOutlinedMesh(hallGeo, shojiMat, 0x2c1d18, 0.035);
+        hallMesh.position.y = 0.9 * scale + hallH / 2;
+        dojo.add(hallMesh);
+
+        const hBar = new THREE.Mesh(new THREE.BoxGeometry(hallW * 1.02, 0.12 * scale, hallD * 1.02), darkWoodMat);
+        hBar.position.y = 0.9 * scale + hallH * 0.55;
+        dojo.add(hBar);
+      }
+
+      const pillarPositions = isOctagonal
+        ? Array.from({ length: 8 }, (_, idx) => {
+            const ang = (idx / 8) * Math.PI * 2 + Math.PI / 8;
+            return [Math.cos(ang) * baseW * 0.48, Math.sin(ang) * baseW * 0.48];
+          })
+        : [
+            [-hallW * 0.52, -hallD * 0.52],
+            [hallW * 0.52, -hallD * 0.52],
+            [-hallW * 0.52, hallD * 0.52],
+            [hallW * 0.52, hallD * 0.52],
+            [-baseW * 0.46, baseD * 0.46],
+            [baseW * 0.46, baseD * 0.46]
+          ];
+      pillarPositions.forEach(([px, pz]) => {
+        const pGeo = new THREE.CylinderGeometry(0.13 * scale, 0.15 * scale, hallH * 1.05, 8);
+        const pillar = createOutlinedMesh(pGeo, woodMat, 0x1a2234, 0.025);
+        pillar.position.set(px, 0.9 * scale + hallH * 0.5, pz);
+        dojo.add(pillar);
+      });
+
+      const lowerRoof = buildCurvedRoof(baseW * 1.18, baseD * 1.18, 1.55 * scale, peak.roofColor);
+      lowerRoof.position.y = 0.9 * scale + hallH + 0.55 * scale;
+      dojo.add(lowerRoof);
+
+      if (isMain || isPagoda || isOctagonal) {
+        const upperH = 1.45 * scale;
+        if (!isOctagonal) {
+          const upperBody = createOutlinedMesh(
+            new THREE.BoxGeometry(hallW * 0.62, upperH, hallD * 0.62),
+            shojiMat,
+            0x2c1d18,
+            0.03
+          );
+          upperBody.position.y = 0.9 * scale + hallH + 1.15 * scale + upperH / 2;
+          dojo.add(upperBody);
+        }
+
+        const upperRoof = buildCurvedRoof(baseW * 0.82, baseD * 0.82, 1.45 * scale, peak.roofColor);
+        upperRoof.position.y = 0.9 * scale + hallH + (isOctagonal ? 0.9 : 1.15) * scale + upperH + 0.45 * scale;
+        dojo.add(upperRoof);
+      }
+
+      [-1.45 * scale, 1.45 * scale].forEach((lx, idx) => {
+        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.22 * scale, 8, 8), lanternMat);
+        lantern.scale.set(0.85, 1.25, 0.85);
+        lantern.position.set(lx, 0.9 * scale + hallH - 0.15 * scale, baseD * 0.53);
+        dojo.add(lantern);
+        animatedLanterns.push({
+          mesh: lantern,
+          baseY: lantern.position.y,
+          phase: idx * Math.PI + peak.height
+        });
+      });
+
+      // Outdoor Tournament Goban (碁盤) with Black & White Stones & Zabuton Cushions
+      const gobanGroup = new THREE.Group();
+      const gobanMat = new THREE.MeshToonMaterial({ color: 0xe6b45c, gradientMap: toonGradientMap });
+      const goban = createOutlinedMesh(new THREE.BoxGeometry(0.85 * scale, 0.36 * scale, 0.85 * scale), gobanMat, 0x1a2234, 0.025);
+      goban.position.y = 0.18 * scale;
+      gobanGroup.add(goban);
+
+      const cushionMat = new THREE.MeshToonMaterial({ color: peak.accentColor, gradientMap: toonGradientMap });
+      [-0.78 * scale, 0.78 * scale].forEach((cx) => {
+        const cushion = createOutlinedMesh(
+          new THREE.BoxGeometry(0.55 * scale, 0.12 * scale, 0.62 * scale),
+          cushionMat,
+          0x1a2234,
+          0.02
+        );
+        cushion.position.set(cx, 0.06 * scale, 0);
+        gobanGroup.add(cushion);
+      });
+
+      const blackStoneMat = new THREE.MeshBasicMaterial({ color: 0x111622 });
+      const whiteStoneMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const stoneGeo = new THREE.SphereGeometry(0.08 * scale, 8, 6);
+      stoneGeo.scale(1, 0.5, 1);
+
+      const stones = [
+        [-0.18, 0.15, blackStoneMat],
+        [0.16, -0.14, whiteStoneMat],
+        [0.18, 0.18, blackStoneMat],
+        [-0.15, -0.18, whiteStoneMat]
+      ];
+      stones.forEach(([sx, sz, sMat]) => {
+        const s = new THREE.Mesh(stoneGeo, sMat);
+        s.position.set(sx * scale, 0.38 * scale, sz * scale);
+        gobanGroup.add(s);
+      });
+
+      gobanGroup.position.set(0, 0.92 * scale, baseD * 0.34);
+      dojo.add(gobanGroup);
+
+      if (isMain) {
+        const warmLight = new THREE.PointLight(0xffcf70, 2.5, 22);
+        warmLight.position.set(0, 3.2 * scale, 2.5 * scale);
+        dojo.add(warmLight);
+      }
+
+      return dojo;
+    }
+
+    function buildMountainPeak(peak, index) {
+      const peakGroup = new THREE.Group();
+      peakGroup.position.copy(peak.position);
+      peakGroup.userData.peakId = peak.id;
+
+      const h = peak.height;
+      const r = peak.baseRadius;
+
+      // 1. Sculpted Faceted Cliff Rock Body
+      const rockGeo = new THREE.CylinderGeometry(r * 0.34, r, h, 11, 6);
+      const pos = rockGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const normY = (vy + h / 2) / h;
+        const angle = Math.atan2(vz, vx);
+
+        const dispStrength = (1 - Math.pow(normY, 1.8)) * (r * 0.24);
+        const noise =
+          Math.sin(angle * 3 + index * 1.7 + normY * 4) * 0.55 +
+          Math.cos(angle * 5 - index * 2.3 + normY * 6) * 0.45;
+
+        const radScale = 1 + (noise * dispStrength) / Math.max(Math.hypot(vx, vz), 0.1);
+        pos.setX(i, vx * radScale);
+        pos.setZ(i, vz * radScale);
+      }
+      rockGeo.computeVertexNormals();
+
+      const rockMat = new THREE.MeshToonMaterial({
+        color: 0x62738c,
+        gradientMap: toonGradientMap,
+        flatShading: true
+      });
+      const rockMesh = createOutlinedMesh(rockGeo, rockMat, 0x1a2234, 0.08);
+      rockMesh.position.y = h / 2 - 2.0;
+      peakGroup.add(rockMesh);
+
+      // 2. Emerald Grass Cap Draped Over Summit Plateau
+      const capH = 2.6;
+      const capGeo = new THREE.CylinderGeometry(r * 0.355, r * 0.44, capH, 11, 2);
+      const cPos = capGeo.attributes.position;
+      for (let i = 0; i < cPos.count; i++) {
+        const vx = cPos.getX(i);
+        const vy = cPos.getY(i);
+        const vz = cPos.getZ(i);
+        if (vy < 0) {
+          const ang = Math.atan2(vz, vx);
+          const wave = Math.sin(ang * 5 + index) * 0.55;
+          cPos.setY(i, vy + wave);
+          cPos.setX(i, vx * 1.06);
+          cPos.setZ(i, vz * 1.06);
+        }
+      }
+      capGeo.computeVertexNormals();
+
+      const grassMat = new THREE.MeshToonMaterial({
+        color: 0x45b362,
+        gradientMap: toonGradientMap
+      });
+      const grassCap = createOutlinedMesh(capGeo, grassMat, 0x173624, 0.06);
+      grassCap.position.y = h - 2.0 - capH * 0.38;
+      peakGroup.add(grassCap);
+
+      const summitSurfaceY = h - 2.0 + capH * 0.12;
+
+      // 3. Winding Stone Stairs Leading Up Front Slope (with safe bounded waypoints)
+      const stepMat = new THREE.MeshToonMaterial({ color: 0xcbd5e1, gradientMap: toonGradientMap });
+      const stepCount = 14;
+      const stairWaypoints = [];
+      for (let s = 0; s < stepCount; s++) {
+        const t = s / (stepCount - 1);
+        const stepY = summitSurfaceY * (0.28 + t * 0.72);
+        const currentR = THREE.MathUtils.lerp(r * 0.76, r * 0.33, t);
+        const windingAngle = Math.sin(t * Math.PI * 1.3) * 0.36;
+        const sx = Math.sin(windingAngle) * currentR;
+        const sz = Math.cos(windingAngle) * currentR;
+
+        const stepGeo = new THREE.BoxGeometry(1.55, 0.36, 0.95);
+        const step = createOutlinedMesh(stepGeo, stepMat, 0x1a2234, 0.025);
+        step.position.set(sx, stepY, sz);
+        step.rotation.y = windingAngle;
+        peakGroup.add(step);
+
+        const wp = new THREE.Vector3(peak.position.x + sx, stepY + 0.18, peak.position.z + sz);
+        clampCharacterPosition(wp, 1.2);
+        stairWaypoints.push(wp);
+      }
+
+      const summitLanding = new THREE.Vector3(peak.position.x, summitSurfaceY, peak.position.z + r * 0.25);
+      clampCharacterPosition(summitLanding, summitSurfaceY);
+      stairWaypoints.push(summitLanding);
+
+      // 4. Summit Pavilion
+      const pavilion = buildSummitPavilion(peak);
+      pavilion.position.y = summitSurfaceY;
+      peakGroup.add(pavilion);
+
+      // 5. Decorative Trees & Stone Lanterns
+      const treePlacements = [
+        { x: -r * 0.25, z: -r * 0.16, s: 1.05 },
+        { x: r * 0.26, z: -r * 0.14, s: 0.95 },
+        { x: -r * 0.22, z: r * 0.2, s: 0.85 },
+        { x: r * 0.24, z: r * 0.21, s: 0.9 }
+      ];
+      treePlacements.forEach((tp) => {
+        const tree = buildAnimeTree(peak.foliageType, tp.s);
+        tree.position.set(tp.x, summitSurfaceY, tp.z);
+        peakGroup.add(tree);
+      });
+
+      [-1.35, 1.35].forEach((lx) => {
+        const sl = buildStoneLantern(0.85);
+        sl.position.set(lx, summitSurfaceY, r * 0.28);
+        peakGroup.add(sl);
+      });
+
+      // 6. Interactive Anime Aura Ring
+      const auraGeo = new THREE.RingGeometry(r * 0.32, r * 0.37, 32);
+      auraGeo.rotateX(-Math.PI / 2);
+      const auraMat = new THREE.MeshBasicMaterial({
+        color: 0xffdf78,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.0
+      });
+      const auraRing = new THREE.Mesh(auraGeo, auraMat);
+      auraRing.position.y = summitSurfaceY + 0.15;
+      peakGroup.add(auraRing);
+
+      peakGroup.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.peakId = peak.id;
+        }
+      });
+
+      scene.add(peakGroup);
+      interactivePeakGroups.push(peakGroup);
+
+      peakStateMap.set(peak.id, {
+        data: peak,
+        group: peakGroup,
+        pavilion,
+        auraRing,
+        summitSurfaceY,
+        // Safe inner courtyard radius so characters NEVER walk off cliff edges
+        safeCourtyardRadius: r * 0.28,
+        stairWaypoints,
+        summitWorldPos: new THREE.Vector3(
+          peak.position.x,
+          summitSurfaceY + 2.2,
+          peak.position.z
+        ),
+        tagWorldPos: new THREE.Vector3(
+          peak.position.x,
+          summitSurfaceY + (peak.id === 'tianyuan' ? 7.6 : 6.2),
+          peak.position.z
+        )
+      });
+    }
+
+    PEAKS_DATA.forEach((peak, idx) => buildMountainPeak(peak, idx));
+
+    // =========================================================================
+    // 6. BOUNDED ANIME CHARACTERS (12 WALKING PLAYERS/ELDERS + PROTAGONIST "自己")
+    // =========================================================================
+    const walkingNPCs = [];
+    const cloudStepPads = [];
+
+    function buildAnimeCharacter(options) {
+      const {
+        kimonoColor = 0xffffff,
+        hakamaColor = 0x1e3a8a,
+        haoriColor = null,
+        goldTrim = false,
+        hairColor = 0x1a2234,
+        hairStyle = 'bun',
+        scale = 1.0,
+        isSelf = false
+      } = options;
+
+      const charRoot = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      charRoot.add(bodyPivot);
+
+      const skinMat = new THREE.MeshToonMaterial({ color: 0xffe0c8, gradientMap: toonGradientMap });
+      const kimonoMat = new THREE.MeshToonMaterial({ color: kimonoColor, gradientMap: toonGradientMap });
+      const hakamaMat = new THREE.MeshToonMaterial({ color: hakamaColor, gradientMap: toonGradientMap });
+      const hairMat = new THREE.MeshToonMaterial({ color: hairColor, gradientMap: toonGradientMap });
+      const goldMat = new THREE.MeshToonMaterial({ color: 0xf5c767, gradientMap: toonGradientMap });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111622 });
+
+      // Legs
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.11 * scale, 0.42 * scale, 0);
+      const legGeo = new THREE.CylinderGeometry(0.065 * scale, 0.055 * scale, 0.42 * scale, 6);
+      const leftLegMesh = createOutlinedMesh(legGeo, hakamaMat, 0x141b29, 0.02);
+      leftLegMesh.position.y = -0.21 * scale;
+      leftLegPivot.add(leftLegMesh);
+      bodyPivot.add(leftLegPivot);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.11 * scale, 0.42 * scale, 0);
+      const rightLegMesh = createOutlinedMesh(legGeo, hakamaMat, 0x141b29, 0.02);
+      rightLegMesh.position.y = -0.21 * scale;
+      rightLegPivot.add(rightLegMesh);
+      bodyPivot.add(rightLegPivot);
+
+      // Hakama & Kimono
+      const hakamaSkirtGeo = new THREE.CylinderGeometry(0.18 * scale, 0.28 * scale, 0.44 * scale, 8);
+      const hakamaSkirt = createOutlinedMesh(hakamaSkirtGeo, hakamaMat, 0x141b29, 0.025);
+      hakamaSkirt.position.y = 0.48 * scale;
+      bodyPivot.add(hakamaSkirt);
+
+      const torsoGeo = new THREE.CylinderGeometry(0.16 * scale, 0.19 * scale, 0.42 * scale, 8);
+      const torso = createOutlinedMesh(torsoGeo, kimonoMat, 0x141b29, 0.025);
+      torso.position.y = 0.86 * scale;
+      bodyPivot.add(torso);
+
+      if (haoriColor !== null) {
+        const haoriMat = new THREE.MeshToonMaterial({ color: haoriColor, gradientMap: toonGradientMap });
+        const haoriGeo = new THREE.CylinderGeometry(0.185 * scale, 0.24 * scale, 0.46 * scale, 8, 1, false, Math.PI * 0.22, Math.PI * 1.56);
+        const haoriMesh = createOutlinedMesh(haoriGeo, haoriMat, 0x141b29, 0.025);
+        haoriMesh.position.y = 0.85 * scale;
+        bodyPivot.add(haoriMesh);
+
+        if (goldTrim) {
+          const obiBelt = createOutlinedMesh(
+            new THREE.CylinderGeometry(0.195 * scale, 0.195 * scale, 0.09 * scale, 8),
+            goldMat,
+            0x141b29,
+            0.02
+          );
+          obiBelt.position.y = 0.68 * scale;
+          bodyPivot.add(obiBelt);
+
+          [-0.14 * scale, 0.14 * scale].forEach((sx) => {
+            const crest = new THREE.Mesh(new THREE.SphereGeometry(0.045 * scale, 6, 6), goldMat);
+            crest.position.set(sx, 1.03 * scale, 0.04 * scale);
+            bodyPivot.add(crest);
+          });
+        }
+      }
+
+      // Arms
+      const armMat = haoriColor !== null
+        ? new THREE.MeshToonMaterial({ color: haoriColor, gradientMap: toonGradientMap })
+        : kimonoMat;
+      const sleeveGeo = new THREE.BoxGeometry(0.12 * scale, 0.36 * scale, 0.15 * scale);
+
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.22 * scale, 1.01 * scale, 0);
+      const leftArmMesh = createOutlinedMesh(sleeveGeo, armMat, 0x141b29, 0.02);
+      leftArmMesh.position.y = -0.16 * scale;
+      leftArmPivot.add(leftArmMesh);
+      bodyPivot.add(leftArmPivot);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.22 * scale, 1.01 * scale, 0);
+      const rightArmMesh = createOutlinedMesh(sleeveGeo, armMat, 0x141b29, 0.02);
+      rightArmMesh.position.y = -0.16 * scale;
+      rightArmPivot.add(rightArmMesh);
+      bodyPivot.add(rightArmPivot);
+
+      // Head & Hair
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 1.28 * scale;
+      bodyPivot.add(headGroup);
+
+      const headMesh = createOutlinedMesh(new THREE.SphereGeometry(0.22 * scale, 12, 10), skinMat, 0x141b29, 0.025);
+      headGroup.add(headMesh);
+
+      [-0.075 * scale, 0.075 * scale].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028 * scale, 6, 6), eyeMat);
+        eye.scale.set(0.85, 1.35, 0.6);
+        eye.position.set(ex, -0.01 * scale, 0.205 * scale);
+        headGroup.add(eye);
+      });
+
+      const hairCapGeo = new THREE.SphereGeometry(0.235 * scale, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.64);
+      const hairCap = createOutlinedMesh(hairCapGeo, hairMat, 0x141b29, 0.025);
+      hairCap.rotation.x = -0.22;
+      headGroup.add(hairCap);
+
+      if (hairStyle === 'bun' || hairStyle === 'elder') {
+        const bun = createOutlinedMesh(new THREE.SphereGeometry(0.095 * scale, 8, 8), hairMat, 0x141b29, 0.02);
+        bun.position.set(0, 0.24 * scale, -0.05 * scale);
+        headGroup.add(bun);
+
+        if (hairStyle === 'elder') {
+          const beard = createOutlinedMesh(new THREE.ConeGeometry(0.08 * scale, 0.26 * scale, 6), hairMat, 0x141b29, 0.02);
+          beard.rotation.x = Math.PI;
+          beard.position.set(0, -0.22 * scale, 0.16 * scale);
+          headGroup.add(beard);
+        }
+      } else if (hairStyle === 'ponytail') {
+        const tail = createOutlinedMesh(new THREE.ConeGeometry(0.085 * scale, 0.34 * scale, 7), hairMat, 0x141b29, 0.02);
+        tail.rotation.x = -0.55;
+        tail.position.set(0, 0.04 * scale, -0.24 * scale);
+        headGroup.add(tail);
+      }
+
+      // Golden Foot Aura Ring for Protagonist ("自己")
+      let auraDisc = null;
+      if (isSelf) {
+        const ringGeo = new THREE.RingGeometry(0.32 * scale, 0.46 * scale, 24);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xf5c767,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.9
+        });
+        auraDisc = new THREE.Mesh(ringGeo, ringMat);
+        auraDisc.position.y = 0.03;
+        charRoot.add(auraDisc);
+      }
+
+      return {
+        root: charRoot,
+        bodyPivot,
+        leftLegPivot,
+        rightLegPivot,
+        leftArmPivot,
+        rightArmPivot,
+        auraDisc,
+        headTopOffsetY: 1.68 * scale
+      };
+    }
+
+    // Spawn 12 Animated Walking Tournament Contestants & Referees (Strictly bounded on peaks & stairs)
+    function spawnWalkingNPCs() {
+      const npcConfigs = [
+        { peakId: 'tianyuan', mode: 'courtyard', kimono: 0xf8fafc, hakama: 0x334155, hair: 0xf1f5f9, style: 'elder', speed: 0.75, angle: 0.4 },
+        { peakId: 'tianyuan', mode: 'courtyard', kimono: 0xfee2e2, hakama: 0x991b1b, hair: 0x1e1b4b, style: 'ponytail', speed: 1.05, angle: 2.5 },
+        { peakId: 'tianyuan', mode: 'stairs', kimono: 0xe0f2fe, hakama: 0x1e3a8a, hair: 0x1a2234, style: 'bun', speed: 0.65, t: 0.35 },
+
+        { peakId: 'qingzhu', mode: 'courtyard', kimono: 0xdcfce7, hakama: 0x166534, hair: 0x27272a, style: 'ponytail', speed: 1.0, angle: 1.1 },
+        { peakId: 'qingzhu', mode: 'stairs', kimono: 0xfef9c3, hakama: 0x3f6212, hair: 0x1a2234, style: 'short', speed: 0.6, t: 0.65 },
+
+        { peakId: 'liuyun', mode: 'courtyard', kimono: 0xe0e7ff, hakama: 0x1e40af, hair: 0x1e293b, style: 'bun', speed: 0.95, angle: 3.8 },
+        { peakId: 'liuyun', mode: 'stairs', kimono: 0xf1f5f9, hakama: 0x312e81, hair: 0x334155, style: 'short', speed: 0.62, t: 0.25 },
+
+        { peakId: 'songfeng', mode: 'courtyard', kimono: 0xfef3c7, hakama: 0x78350f, hair: 0xe2e8f0, style: 'elder', speed: 0.72, angle: 5.0 },
+        { peakId: 'songfeng', mode: 'courtyard', kimono: 0xffedd5, hakama: 0x9a3412, hair: 0x1a2234, style: 'bun', speed: 1.0, angle: 1.9 },
+
+        { peakId: 'guanxing', mode: 'courtyard', kimono: 0xf3e8ff, hakama: 0x581c87, hair: 0x1e1b4b, style: 'ponytail', speed: 0.92, angle: 2.2 },
+
+        { peakId: 'yinwu', mode: 'courtyard', kimono: 0xccfbf1, hakama: 0x115e59, hair: 0x1a2234, style: 'bun', speed: 0.85, angle: 0.8 },
+
+        { peakId: 'luoying', mode: 'courtyard', kimono: 0xfce7f3, hakama: 0x9d174d, hair: 0x3b0764, style: 'ponytail', speed: 0.98, angle: 4.1 }
+      ];
+
+      npcConfigs.forEach((cfg, idx) => {
+        const peakState = peakStateMap.get(cfg.peakId);
+        if (!peakState) return;
+
+        const rig = buildAnimeCharacter({
+          kimonoColor: cfg.kimono,
+          hakamaColor: cfg.hakama,
+          hairColor: cfg.hair,
+          hairStyle: cfg.style,
+          scale: 0.92
+        });
+        scene.add(rig.root);
+
+        // Strictly keep orbit radius inside safe courtyard plateau so NPCs never step off cliffs
+        const boundedOrbitR = Math.min(
+          peakState.safeCourtyardRadius * (0.72 + (idx % 3) * 0.08),
+          peakState.safeCourtyardRadius * 0.92
+        );
+
+        walkingNPCs.push({
+          rig,
+          peakState,
+          mode: cfg.mode,
+          speed: cfg.speed,
+          orbitAngle: cfg.angle || 0,
+          orbitDir: idx % 2 === 0 ? 1 : -1,
+          orbitRadius: boundedOrbitR,
+          stairT: THREE.MathUtils.clamp(cfg.t || 0.5, 0.14, 0.94),
+          stairDir: idx % 2 === 0 ? 1 : -1,
+          walkCycle: idx * 1.3
+        });
+      });
+    }
+    spawnWalkingNPCs();
+
+    // Exclusive Protagonist ("自己"): White Kimono + Deep Indigo Hakama + Gold-Trimmed Haori
+    const selfRig = buildAnimeCharacter({
+      kimonoColor: 0xffffff,
+      hakamaColor: 0x172554,
+      haoriColor: 0x1e3a8a,
+      goldTrim: true,
+      hairColor: 0x111827,
+      hairStyle: 'bun',
+      scale: 1.08,
+      isSelf: true
+    });
+    scene.add(selfRig.root);
+
+    const selfState = {
+      currentPeakId: 'tianyuan',
+      mode: 'idle_walk',
+      walkCycle: 0,
+      strollAngle: 0.65,
+      runStartPos: new THREE.Vector3(),
+      runEndPos: new THREE.Vector3(),
+      runElapsed: 0,
+      runDuration: 1.35,
+      nextCloudPadTimer: 0
+    };
+
+    function getCourtyardStrollPos(peakId, angle) {
+      const pState = peakStateMap.get(peakId);
+      const r = pState.safeCourtyardRadius * 0.74;
+      const pos = new THREE.Vector3(
+        pState.data.position.x + Math.cos(angle) * r,
+        pState.summitSurfaceY,
+        pState.data.position.z + Math.sin(angle) * r
+      );
+      return clampCharacterPosition(pos, pState.summitSurfaceY);
+    }
+    selfRig.root.position.copy(getCourtyardStrollPos('tianyuan', selfState.strollAngle));
+
+    const cloudPadGeo = new THREE.CylinderGeometry(0.65, 0.45, 0.14, 12);
+    function spawnCloudStepPad(pos) {
+      const clampedPadPos = clampCharacterPosition(pos.clone(), 1.2);
+      const padMat = new THREE.MeshBasicMaterial({
+        color: 0xfff3b0,
+        transparent: true,
+        opacity: 0.92
+      });
+      const pad = new THREE.Mesh(cloudPadGeo, padMat);
+      pad.position.copy(clampedPadPos);
+      pad.position.y -= 0.08;
+      scene.add(pad);
+      cloudStepPads.push({ mesh: pad, life: 1.0 });
+    }
+
+    function commandSelfMoveToPeak(targetPeakId) {
+      const targetPeakState = peakStateMap.get(targetPeakId);
+      if (!targetPeakState) return;
+
+      const locTextEl = document.getElementById('self-location-text');
+      if (locTextEl) {
+        locTextEl.textContent = `自己位於：${targetPeakState.data.peakName} · ${targetPeakState.data.buildingName}`;
+      }
+
+      if (selfState.currentPeakId === targetPeakId && selfState.mode === 'idle_walk') {
+        return;
+      }
+
+      selfState.currentPeakId = targetPeakId;
+      selfState.mode = 'running_to_peak';
+      selfState.runStartPos.copy(clampCharacterPosition(selfRig.root.position.clone(), 1.2));
+      selfState.runEndPos.copy(getCourtyardStrollPos(targetPeakId, selfState.strollAngle));
+      selfState.runElapsed = 0;
+
+      const dist = selfState.runStartPos.distanceTo(selfState.runEndPos);
+      selfState.runDuration = THREE.MathUtils.clamp(dist / 26, 0.85, 1.75);
+      selfState.nextCloudPadTimer = 0;
+    }
+
+    const selfNameplateEl = document.getElementById('self-nameplate');
+    const selfNameplateTextEl = document.getElementById('self-nameplate-text');
+
+    function updateSelfNameplatePosition() {
+      const headWorldPos = selfRig.root.position.clone();
+      headWorldPos.y += selfRig.headTopOffsetY + 0.35;
+
+      const projected = headWorldPos.project(camera);
+      if (projected.z > 1) {
+        selfNameplateEl.style.opacity = '0';
+        return;
+      }
+      selfNameplateEl.style.opacity = '1';
+      const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+      selfNameplateEl.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    }
+
+    // =========================================================================
+    // 7. FLOATING SAKURA PETALS & CELEBRATION BURST (Bounded Inside Valley)
+    // =========================================================================
+    const petalCount = 260;
+    const petalGeo = new THREE.PlaneGeometry(0.28, 0.18);
+    const petalMat = new THREE.MeshBasicMaterial({
+      color: 0xffb7d5,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.88
+    });
+    const petalInstanced = new THREE.InstancedMesh(petalGeo, petalMat, petalCount);
+    const petalData = [];
+    const dummy = new THREE.Object3D();
+
+    for (let i = 0; i < petalCount; i++) {
+      petalData.push({
+        x: (Math.random() - 0.5) * 90,
+        y: 4 + Math.random() * 34,
+        z: (Math.random() - 0.5) * 90,
+        speedY: 0.6 + Math.random() * 1.1,
+        driftX: 0.4 + Math.random() * 0.8,
+        rotSpeed: (Math.random() - 0.5) * 3.0,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    scene.add(petalInstanced);
+
+    function triggerSakuraCelebration() {
+      const center = selfRig.root.position;
+      for (let i = 0; i < 85; i++) {
+        const p = petalData[i];
+        const angle = Math.random() * Math.PI * 2;
+        const rad = 0.5 + Math.random() * 7.0;
+        const pVec = new THREE.Vector3(
+          center.x + Math.cos(angle) * rad,
+          center.y + 3.5 + Math.random() * 6.5,
+          center.z + Math.sin(angle) * rad
+        );
+        clampHorizontalPoint(pVec, MAP_BOUNDS.maxRadius);
+        p.x = pVec.x;
+        p.y = pVec.y;
+        p.z = pVec.z;
+        p.speedY = 1.2 + Math.random() * 1.4;
+      }
+    }
+
+    // =========================================================================
+    // 8. CAMERA FLY-TO ANIMATION & RAYCAST INTERACTION
+    // =========================================================================
+    let cameraFlyAnim = null;
+    let hoveredPeakId = null;
+    let selectedPeakId = null;
+    let isPointerDown = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let isDraggingCamera = false;
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2(-99, -99);
+    const hoverTagEl = document.getElementById('hover-tag');
+    const hoverTagBadgeEl = document.getElementById('hover-tag-badge');
+    const hoverTagTitleEl = document.getElementById('hover-tag-title');
+
+    controls.addEventListener('start', () => {
+      cameraFlyAnim = null;
+    });
+
+    function flyCameraTo(targetCamPos, targetLookAt, duration = 1.05) {
+      const safeLookAt = targetLookAt.clone();
+      clampHorizontalPoint(safeLookAt, MAP_BOUNDS.maxRadius);
+      safeLookAt.y = THREE.MathUtils.clamp(safeLookAt.y, MAP_BOUNDS.targetMinY, MAP_BOUNDS.targetMaxY);
+
+      const safeCamPos = targetCamPos.clone();
+      if (safeCamPos.y < MAP_BOUNDS.camMinY) safeCamPos.y = MAP_BOUNDS.camMinY;
+      clampHorizontalPoint(safeCamPos, MAP_BOUNDS.camMaxRadius);
+
+      cameraFlyAnim = {
+        startPos: camera.position.clone(),
+        endPos: safeCamPos,
+        startTarget: controls.target.clone(),
+        endTarget: safeLookAt,
+        elapsed: 0,
+        duration
+      };
+    }
+
+    function flyToPeak(peakId) {
+      const state = peakStateMap.get(peakId);
+      if (!state) return;
+      const { data, summitWorldPos } = state;
+      const desiredCamPos = summitWorldPos.clone().add(data.cameraOffset);
+      flyCameraTo(desiredCamPos, summitWorldPos, 1.05);
+    }
+
+    function resetCameraOverview() {
+      selectedPeakId = null;
+      updatePeakBarActiveState();
+      flyCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 1.1);
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      isPointerDown = true;
+      isDraggingCamera = false;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      if (isPointerDown) {
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dist > 6) {
+          isDraggingCamera = true;
+          setHoveredPeak(null);
+        }
+        return;
+      }
+
+      performHoverRaycast();
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const wasDragging = isDraggingCamera;
+      isPointerDown = false;
+      isDraggingCamera = false;
+
+      if (!wasDragging && e.button === 0) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        const hitPeakId = getRaycastPeakId();
+        if (hitPeakId) {
+          selectPeakAndOpenDrawer(hitPeakId, 'info');
+        }
+      }
+    });
+
+    function getRaycastPeakId() {
+      raycaster.setFromCamera(pointerNDC, camera);
+      const intersects = raycaster.intersectObjects(interactivePeakGroups, true);
+      for (let i = 0; i < intersects.length; i++) {
+        const pid = intersects[i].object.userData.peakId;
+        if (pid) return pid;
+      }
+      return null;
+    }
+
+    function performHoverRaycast() {
+      const hitId = getRaycastPeakId();
+      setHoveredPeak(hitId);
+    }
+
+    function setHoveredPeak(peakId) {
+      if (hoveredPeakId === peakId) return;
+      hoveredPeakId = peakId;
+
+      if (peakId) {
+        const state = peakStateMap.get(peakId);
+        document.body.style.cursor = 'pointer';
+        hoverTagBadgeEl.textContent = state.data.badge;
+        hoverTagBadgeEl.style.backgroundColor = state.data.badgeColor;
+        hoverTagTitleEl.textContent = state.data.hoverTag;
+        hoverTagEl.style.opacity = '1';
+      } else {
+        document.body.style.cursor = 'grab';
+        hoverTagEl.style.opacity = '0';
+      }
+    }
+
+    function updateFloatingHoverTagPosition() {
+      if (!hoveredPeakId) return;
+      const state = peakStateMap.get(hoveredPeakId);
+      if (!state) return;
+
+      const projected = state.tagWorldPos.clone().project(camera);
+      if (projected.z > 1) {
+        hoverTagEl.style.opacity = '0';
+        return;
+      }
+      const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+      hoverTagEl.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    }
+
+    // =========================================================================
+    // 9. UNIFIED TOURNAMENT DRAWER, REGISTRATION FORM & OFFICIAL PASS LOGIC
+    // =========================================================================
+    const detailDrawer = document.getElementById('detail-drawer');
+    const drawerPeakTag = document.getElementById('drawer-peak-tag');
+    const drawerCategoryTag = document.getElementById('drawer-category-tag');
+    const drawerTitle = document.getElementById('drawer-title');
+    const drawerSubtitle = document.getElementById('drawer-subtitle');
+    const tabInfoBtn = document.getElementById('tab-info');
+    const tabRegisterBtn = document.getElementById('tab-register');
+
+    const viewEventInfo = document.getElementById('view-event-info');
+    const registrationForm = document.getElementById('registration-form');
+    const inputDivision = document.getElementById('input-division');
+    const formErrorBox = document.getElementById('form-error-box');
+
+    const passModal = document.getElementById('pass-modal');
+    const passModalContent = document.getElementById('pass-modal-content');
+    const passCountBadge = document.getElementById('pass-count-badge');
+
+    const registeredPasses = [];
+    let currentPassInModal = null;
+
+    function renderBottomPeakBar() {
+      const bar = document.getElementById('peak-selector-bar');
+      bar.innerHTML = '';
+      PEAKS_DATA.forEach((peak) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.peakId = peak.id;
+        btn.className =
+          'peak-pill shrink-0 rounded-xl px-3 py-2 text-xs font-bold border border-slate-200/90 bg-white/85 hover:bg-white text-[#1a2234] transition active:scale-95 flex items-center gap-1.5 shadow-sm';
+        btn.innerHTML = `
+          <span class="w-2 h-2 rounded-full" style="background-color: ${peak.badgeColor}"></span>
+          <span>${peak.shortLabel}</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectPeakAndOpenDrawer(peak.id, 'info');
+        });
+        bar.appendChild(btn);
+      });
+    }
+    renderBottomPeakBar();
+
+    function updatePeakBarActiveState() {
+      document.querySelectorAll('.peak-pill').forEach((btn) => {
+        const isActive = btn.dataset.peakId === selectedPeakId;
+        if (isActive) {
+          btn.classList.add('!bg-[#1a2234]', '!text-white', '!border-[#d4a345]');
+        } else {
+          btn.classList.remove('!bg-[#1a2234]', '!text-white', '!border-[#d4a345]');
+        }
+      });
+    }
+
+    function openDrawer() {
+      detailDrawer.classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      detailDrawer.classList.add('translate-x-full');
+      selectedPeakId = null;
+      updatePeakBarActiveState();
+    }
+
+    function switchDrawerTab(mode) {
+      formErrorBox.classList.add('hidden');
+      if (mode === 'register') {
+        viewEventInfo.classList.add('hidden');
+        registrationForm.classList.remove('hidden');
+
+        tabRegisterBtn.classList.add('bg-white', 'text-[#1a2234]', 'shadow');
+        tabRegisterBtn.classList.remove('text-white/85');
+        tabInfoBtn.classList.remove('bg-white', 'text-[#1a2234]', 'shadow');
+        tabInfoBtn.classList.add('text-white/85');
+      } else {
+        registrationForm.classList.add('hidden');
+        viewEventInfo.classList.remove('hidden');
+
+        tabInfoBtn.classList.add('bg-white', 'text-[#1a2234]', 'shadow');
+        tabInfoBtn.classList.remove('text-white/85');
+        tabRegisterBtn.classList.remove('bg-white', 'text-[#1a2234]', 'shadow');
+        tabRegisterBtn.classList.add('text-white/85');
+      }
+    }
+
+    function selectPeakAndOpenDrawer(peakId, initialTab = 'info') {
+      const peak = PEAKS_DATA.find((p) => p.id === peakId);
+      if (!peak) return;
+
+      selectedPeakId = peakId;
+      updatePeakBarActiveState();
+      flyToPeak(peakId);
+      commandSelfMoveToPeak(peakId);
+
+      drawerPeakTag.textContent = `${peak.peakName} · ${peak.buildingName}`;
+      drawerCategoryTag.textContent = peak.badge;
+      drawerTitle.textContent = peak.title;
+      drawerSubtitle.textContent = peak.subtitle;
+
+      document.getElementById('info-date').textContent = peak.date;
+      document.getElementById('info-level').textContent = peak.level;
+      document.getElementById('info-location').textContent = peak.location;
+      document.getElementById('info-fee').textContent = peak.fee;
+      document.getElementById('info-seats').textContent = peak.seats;
+      document.getElementById('info-description').textContent = peak.description;
+      document.getElementById('info-highlights-title').innerHTML = `<span class="text-[#2e7d63]">◆</span> ${peak.highlightsTitle}`;
+      document.getElementById('info-host-title').textContent = peak.hostTitle;
+      document.getElementById('info-host-note').textContent = peak.hostNote;
+
+      const listEl = document.getElementById('info-highlights-list');
+      listEl.innerHTML = peak.highlights
+        .map(
+          (item) =>
+            `<li class="flex items-start gap-2"><span class="text-[#d4a345] font-bold mt-0.5">●</span><span>${item}</span></li>`
+        )
+        .join('');
+
+      if (peak.defaultDivision) {
+        inputDivision.value = peak.defaultDivision;
+      }
+
+      switchDrawerTab(initialTab);
+      openDrawer();
+    }
+
+    // Top HUD & Drawer Controls
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      closeDrawer();
+      resetCameraOverview();
+    });
+
+    document.getElementById('btn-quick-register').addEventListener('click', () => {
+      const targetId = selectedPeakId || selfState.currentPeakId || 'tianyuan';
+      selectPeakAndOpenDrawer(targetId, 'register');
+    });
+
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    tabInfoBtn.addEventListener('click', () => switchDrawerTab('info'));
+    tabRegisterBtn.addEventListener('click', () => switchDrawerTab('register'));
+    document.getElementById('btn-go-to-form').addEventListener('click', () => switchDrawerTab('register'));
+
+    // Sync Protagonist & Camera to corresponding venue when division changes
+    inputDivision.addEventListener('change', () => {
+      const selectedOpt = inputDivision.options[inputDivision.selectedIndex];
+      const venuePeakId = selectedOpt?.dataset?.peak;
+      if (venuePeakId && peakStateMap.has(venuePeakId)) {
+        selectedPeakId = venuePeakId;
+        updatePeakBarActiveState();
+        flyToPeak(venuePeakId);
+        commandSelfMoveToPeak(venuePeakId);
+      }
+    });
+
+    // Unified Tournament Registration Submit
+    registrationForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      formErrorBox.classList.add('hidden');
+
+      const name = document.getElementById('input-name').value.trim();
+      const phone = document.getElementById('input-phone').value.trim();
+      const email = document.getElementById('input-email').value.trim();
+      const dob = document.getElementById('input-dob').value;
+      const divisionValue = inputDivision.value;
+      const selectedOpt = inputDivision.options[inputDivision.selectedIndex];
+      const divisionLabel = selectedOpt ? selectedOpt.textContent : '高段冠軍組';
+      const venuePeakId = selectedOpt?.dataset?.peak || 'tianyuan';
+      const certId = document.getElementById('input-cert-id').value.trim();
+      const emergency = document.getElementById('input-emergency').value.trim();
+
+      if (!name) {
+        showFormError('請填寫參賽者姓名。');
+        return;
+      }
+      if (!phone || phone.replace(/\D/g, '').length < 8) {
+        showFormError('請填寫有效的聯絡電話（至少 8 碼數字）。');
+        return;
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showFormError('請填寫正確的電子信箱格式（例如：player@example.com）。');
+        return;
+      }
+      if (!dob) {
+        showFormError('請選擇參賽者出生年月日。');
+        return;
+      }
+      if (!emergency) {
+        showFormError('請填寫緊急聯絡人與聯絡電話。');
+        return;
+      }
+
+      const venuePeak = PEAKS_DATA.find((p) => p.id === venuePeakId) || PEAKS_DATA[0];
+      const randomDigits = Math.floor(1000 + Math.random() * 9000);
+      const regCode = `TWN-GO26-${randomDigits}`;
+
+      const passRecord = {
+        regCode,
+        name,
+        phone,
+        email,
+        dob,
+        divisionLabel,
+        venueName: `${venuePeak.peakName} · ${venuePeak.buildingName}`,
+        certId: certId || '無（級位組／現場檢錄）',
+        emergency,
+        tournamentDate: TOURNAMENT_DATE,
+        issuedDate: new Date().toLocaleDateString('zh-TW')
+      };
+
+      // Move Protagonist ("自己") to assigned division pavilion, update nameplate & celebrate
+      selectedPeakId = venuePeakId;
+      updatePeakBarActiveState();
+      flyToPeak(venuePeakId);
+      commandSelfMoveToPeak(venuePeakId);
+      selfNameplateTextEl.textContent = `自己 · ${name}`;
+      triggerSakuraCelebration();
+
+      registeredPasses.unshift(passRecord);
+      updatePassCountBadge();
+      openPassModal(passRecord);
+    });
+
+    function showFormError(msg) {
+      formErrorBox.textContent = `⚠️ ${msg}`;
+      formErrorBox.classList.remove('hidden');
+    }
+
+    function updatePassCountBadge() {
+      if (registeredPasses.length > 0) {
+        passCountBadge.textContent = String(registeredPasses.length);
+        passCountBadge.classList.remove('hidden');
+      }
+    }
+
+    function openPassModal(pass) {
+      currentPassInModal = pass;
+      passModalContent.innerHTML = `
+        <div class="rounded-2xl bg-white p-4 border-2 border-[#1a2234]/15 shadow-sm relative">
+          <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-3">
+            <div>
+              <div class="text-[11px] font-bold text-slate-400">選手參賽編號</div>
+              <div class="font-mono text-base sm:text-lg font-black text-[#d9483b] tracking-wider">${pass.regCode}</div>
+            </div>
+            <!-- Traditional Vermilion Seal Stamp -->
+            <div class="w-12 h-12 rounded-xl border-2 border-[#d9483b] text-[#d9483b] flex flex-col items-center justify-center font-serif font-black text-xs leading-tight rotate-6 bg-[#d9483b]/5">
+              <span>雲端</span>
+              <span>棋盃</span>
+            </div>
+          </div>
+
+          <div class="mt-3 space-y-2 text-xs sm:text-sm">
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">參賽選手</span>
+              <span class="font-bold text-[#1a2234]">${escapeHTML(pass.name)}</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">出生日期</span>
+              <span class="font-medium text-slate-700">${escapeHTML(pass.dob)}</span>
+            </div>
+            <div class="flex flex-col gap-0.5 bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+              <span class="text-[11px] text-slate-400">參賽組別與指定賽場</span>
+              <span class="font-bold text-[#1a2234]">${escapeHTML(pass.divisionLabel)}</span>
+              <span class="text-xs font-bold text-[#1d4f91]">對局場館：${escapeHTML(pass.venueName)}</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">棋力證書編號</span>
+              <span class="font-bold text-[#2e7d63]">${escapeHTML(pass.certId)}</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">緊急聯絡人</span>
+              <span class="font-medium text-slate-700 text-right">${escapeHTML(pass.emergency)}</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">比賽日期</span>
+              <span class="font-bold text-[#1a2234] text-right">${escapeHTML(pass.tournamentDate)}</span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+            <span>請於 08:30 至北峰觀星報到處出示檢錄</span>
+            <span>核發日：${pass.issuedDate}</span>
+          </div>
+        </div>
+      `;
+
+      passModal.classList.remove('hidden');
+      passModal.classList.add('flex');
+    }
+
+    function closePassModal() {
+      passModal.classList.add('hidden');
+      passModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-close-pass-modal').addEventListener('click', closePassModal);
+
+    document.getElementById('btn-my-passes').addEventListener('click', () => {
+      if (registeredPasses.length === 0) {
+        showToast('尚未完成大賽報名，請填寫統一報名表！');
+        selectPeakAndOpenDrawer('tianyuan', 'register');
+      } else {
+        openPassModal(registeredPasses[0]);
+      }
+    });
+
+    // Copy Registration ID via document.execCommand('copy')
+    document.getElementById('btn-copy-pass-id').addEventListener('click', () => {
+      if (!currentPassInModal) return;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = currentPassInModal.regCode;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已複製參賽編號：${currentPassInModal.regCode}`);
+      } catch (err) {
+        showToast(`參賽編號：${currentPassInModal.regCode}`);
+      }
+      document.body.removeChild(tempInput);
+    });
+
+    // Print Official Tournament Pass
+    document.getElementById('btn-print-pass').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('btn-register-another').addEventListener('click', () => {
+      closePassModal();
+      document.getElementById('input-name').value = '';
+      document.getElementById('input-cert-id').value = '';
+      switchDrawerTab('register');
+      openDrawer();
+    });
+
+    function showToast(message) {
+      const toast = document.getElementById('toast-notification');
+      toast.textContent = message;
+      toast.style.opacity = '1';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 2600);
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // 10. ANIMATION LOOP & WINDOW RESIZE
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // 1. Camera Fly-To Smooth Tween
+      if (cameraFlyAnim) {
+        cameraFlyAnim.elapsed += dt;
+        const progress = Math.min(cameraFlyAnim.elapsed / cameraFlyAnim.duration, 1);
+        const eased = easeOutCubic(progress);
+        camera.position.lerpVectors(cameraFlyAnim.startPos, cameraFlyAnim.endPos, eased);
+        controls.target.lerpVectors(cameraFlyAnim.startTarget, cameraFlyAnim.endTarget, eased);
+        if (progress >= 1) {
+          cameraFlyAnim = null;
+        }
+      }
+
+      controls.update();
+      // Strictly enforce camera & target map boundaries on every frame
+      clampCameraAndTarget();
+
+      // 2. Drifting Sea of Clouds (wrapped strictly within boundary radius)
+      for (let i = 0; i < driftingClouds.length; i++) {
+        const c = driftingClouds[i];
+        c.mesh.position.x += c.speed * dt;
+        if (c.mesh.position.x > 62) {
+          c.mesh.position.x = -62;
+        }
+        c.mesh.position.y = c.baseY + Math.sin(elapsed * 0.8 + c.phase) * 0.35;
+      }
+
+      // 3. Spirit Boundary Barrier Subtle Pulse & Floating Spirit Orbs
+      if (barrierOuterRing && barrierInnerRing) {
+        barrierOuterRing.material.opacity = 0.48 + Math.sin(elapsed * 2.0) * 0.14;
+        barrierInnerRing.material.opacity = 0.35 + Math.cos(elapsed * 2.4) * 0.12;
+      }
+      for (let i = 0; i < barrierPillars.length; i++) {
+        const bp = barrierPillars[i];
+        bp.orb.position.y = bp.baseY + Math.sin(elapsed * 2.5 + bp.phase) * 0.18;
+        bp.orb.rotation.y = elapsed * 1.4 + bp.phase;
+      }
+
+      // 4. Swirling Sakura Petals (strictly bounded within [-62, 62] and radius <= 65)
+      for (let i = 0; i < petalCount; i++) {
+        const p = petalData[i];
+        p.y -= p.speedY * dt;
+        p.x += Math.sin(elapsed * 0.9 + p.phase) * p.driftX * dt + 0.32 * dt;
+        p.z += Math.cos(elapsed * 0.7 + p.phase) * p.driftX * dt;
+
+        const pRad = Math.hypot(p.x, p.z);
+        if (p.y < 1.5 || pRad > MAP_BOUNDS.maxRadius) {
+          const randAng = Math.random() * Math.PI * 2;
+          const randRad = Math.random() * 58;
+          p.y = 35 + Math.random() * 5;
+          p.x = Math.cos(randAng) * randRad;
+          p.z = Math.sin(randAng) * randRad;
+        }
+
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(
+          elapsed * p.rotSpeed + p.phase,
+          elapsed * p.rotSpeed * 0.8,
+          Math.sin(elapsed + p.phase) * 0.8
+        );
+        dummy.updateMatrix();
+        petalInstanced.setMatrixAt(i, dummy.matrix);
+      }
+      petalInstanced.instanceMatrix.needsUpdate = true;
+
+      // 5. Gentle Swaying Pavilion Lanterns
+      for (let i = 0; i < animatedLanterns.length; i++) {
+        const l = animatedLanterns[i];
+        l.mesh.rotation.z = Math.sin(elapsed * 2.2 + l.phase) * 0.08;
+      }
+
+      // 6. Update 12 Bounded Walking Contestants & Elders
+      for (let i = 0; i < walkingNPCs.length; i++) {
+        const npc = walkingNPCs[i];
+        const { rig, peakState } = npc;
+        npc.walkCycle += dt * npc.speed * 5.2;
+
+        const swing = Math.sin(npc.walkCycle) * 0.55;
+        rig.leftLegPivot.rotation.x = swing;
+        rig.rightLegPivot.rotation.x = -swing;
+        rig.leftArmPivot.rotation.x = -swing * 0.8;
+        rig.rightArmPivot.rotation.x = swing * 0.8;
+        rig.bodyPivot.position.y = Math.abs(Math.sin(npc.walkCycle)) * 0.055;
+
+        if (npc.mode === 'courtyard') {
+          npc.orbitAngle += (npc.speed * dt * 0.26) * npc.orbitDir;
+          const nextAngle = npc.orbitAngle + 0.05 * npc.orbitDir;
+          const pos = new THREE.Vector3(
+            peakState.data.position.x + Math.cos(npc.orbitAngle) * npc.orbitRadius,
+            peakState.summitSurfaceY,
+            peakState.data.position.z + Math.sin(npc.orbitAngle) * npc.orbitRadius
+          );
+          clampCharacterPosition(pos, peakState.summitSurfaceY);
+
+          const nextPos = new THREE.Vector3(
+            peakState.data.position.x + Math.cos(nextAngle) * npc.orbitRadius,
+            peakState.summitSurfaceY,
+            peakState.data.position.z + Math.sin(nextAngle) * npc.orbitRadius
+          );
+          clampCharacterPosition(nextPos, peakState.summitSurfaceY);
+
+          rig.root.position.copy(pos);
+          rig.root.rotation.y = Math.atan2(nextPos.x - pos.x, nextPos.z - pos.z);
+        } else {
+          npc.stairT += dt * npc.speed * 0.14 * npc.stairDir;
+          if (npc.stairT >= 0.96) {
+            npc.stairT = 0.96;
+            npc.stairDir = -1;
+          } else if (npc.stairT <= 0.14) {
+            npc.stairT = 0.14;
+            npc.stairDir = 1;
+          }
+          const pts = peakState.stairWaypoints;
+          const scaled = npc.stairT * (pts.length - 1);
+          const idx0 = Math.floor(scaled);
+          const idx1 = Math.min(idx0 + 1, pts.length - 1);
+          const frac = scaled - idx0;
+
+          const pos = new THREE.Vector3().lerpVectors(pts[idx0], pts[idx1], frac);
+          clampCharacterPosition(pos, 1.2);
+          const dirPt = npc.stairDir > 0 ? pts[idx1] : pts[idx0];
+          rig.root.position.copy(pos);
+          if (dirPt.distanceToSquared(pos) > 0.0001) {
+            rig.root.rotation.y = Math.atan2(dirPt.x - pos.x, dirPt.z - pos.z);
+          }
+        }
+      }
+
+      // 7. Update Bounded Protagonist ("自己") Courtyard Stroll or Cloud-Step Sprint
+      if (selfRig.auraDisc) {
+        const auraPulse = 1 + Math.sin(elapsed * 4.0) * 0.08;
+        selfRig.auraDisc.scale.set(auraPulse, auraPulse, 1);
+      }
+
+      if (selfState.mode === 'idle_walk') {
+        selfState.walkCycle += dt * 4.4;
+        selfState.strollAngle += dt * 0.22;
+
+        const currPos = getCourtyardStrollPos(selfState.currentPeakId, selfState.strollAngle);
+        const lookPos = getCourtyardStrollPos(selfState.currentPeakId, selfState.strollAngle + 0.06);
+        selfRig.root.position.copy(currPos);
+        selfRig.root.rotation.y = Math.atan2(lookPos.x - currPos.x, lookPos.z - currPos.z);
+
+        const swing = Math.sin(selfState.walkCycle) * 0.45;
+        selfRig.leftLegPivot.rotation.x = swing;
+        selfRig.rightLegPivot.rotation.x = -swing;
+        selfRig.leftArmPivot.rotation.x = -swing * 0.75;
+        selfRig.rightArmPivot.rotation.x = swing * 0.75;
+        selfRig.bodyPivot.position.y = Math.abs(Math.sin(selfState.walkCycle)) * 0.05;
+      } else if (selfState.mode === 'running_to_peak') {
+        selfState.runElapsed += dt;
+        const rawT = Math.min(selfState.runElapsed / selfState.runDuration, 1);
+        const easedT = easeOutCubic(rawT);
+
+        const pos = new THREE.Vector3().lerpVectors(selfState.runStartPos, selfState.runEndPos, easedT);
+        const arcHeight = Math.sin(rawT * Math.PI) * 9.5;
+        pos.y += arcHeight;
+        // Strictly clamp protagonist trajectory within valley map boundary
+        clampCharacterPosition(pos, 1.2);
+
+        const dx = selfState.runEndPos.x - selfState.runStartPos.x;
+        const dz = selfState.runEndPos.z - selfState.runStartPos.z;
+        if (dx * dx + dz * dz > 0.001) {
+          selfRig.root.rotation.y = Math.atan2(dx, dz);
+        }
+        selfRig.root.position.copy(pos);
+
+        selfState.walkCycle += dt * 14.5;
+        const sprintSwing = Math.sin(selfState.walkCycle) * 0.95;
+        selfRig.leftLegPivot.rotation.x = sprintSwing;
+        selfRig.rightLegPivot.rotation.x = -sprintSwing;
+        selfRig.leftArmPivot.rotation.x = -sprintSwing * 0.9;
+        selfRig.rightArmPivot.rotation.x = sprintSwing * 0.9;
+        selfRig.bodyPivot.position.y = Math.abs(Math.sin(selfState.walkCycle)) * 0.1;
+
+        selfState.nextCloudPadTimer -= dt;
+        if (selfState.nextCloudPadTimer <= 0) {
+          spawnCloudStepPad(pos);
+          selfState.nextCloudPadTimer = 0.075;
+        }
+
+        if (rawT >= 1) {
+          selfState.mode = 'idle_walk';
+          selfRig.root.position.copy(selfState.runEndPos);
+        }
+      }
+
+      // Fade out Cloud-Step Trail Pads
+      for (let i = cloudStepPads.length - 1; i >= 0; i--) {
+        const padObj = cloudStepPads[i];
+        padObj.life -= dt * 1.15;
+        if (padObj.life <= 0) {
+          scene.remove(padObj.mesh);
+          padObj.mesh.material.dispose();
+          cloudStepPads.splice(i, 1);
+        } else {
+          padObj.mesh.material.opacity = padObj.life * 0.85;
+          padObj.mesh.scale.setScalar(0.7 + padObj.life * 0.35);
+          padObj.mesh.position.y -= dt * 0.25;
+        }
+      }
+
+      // 8. Peak Hover / Selection Anime Aura Rings
+      peakStateMap.forEach((state, pid) => {
+        const isHighlighted = pid === hoveredPeakId || pid === selectedPeakId;
+        const targetOpacity = isHighlighted ? 0.85 : 0.0;
+        state.auraRing.material.opacity += (targetOpacity - state.auraRing.material.opacity) * 0.14;
+        if (isHighlighted) {
+          const pulse = 1 + Math.sin(elapsed * 4.5) * 0.05;
+          state.auraRing.scale.set(pulse, pulse, 1);
+          state.auraRing.rotation.z = elapsed * 0.6;
+        }
+      });
+
+      // 9. Update Floating 3D Tag & Protagonist ("自己") Nameplate
+      updateFloatingHoverTagPosition();
+      updateSelfNameplatePosition();
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.addEventListener('load', () => {
+      animate();
+      const loadingScreen = document.getElementById('loading-screen');
+      setTimeout(() => {
+        loadingScreen.style.opacity = '0';
+        setTimeout(() => {
+          loadingScreen.style.display = 'none';
+        }, 700);
+      }, 450);
+    });
+  </script>
+</body>
+</html>
