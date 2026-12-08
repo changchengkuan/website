@@ -1,963 +1,2259 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2026 全國圍棋公開錦標賽 - 線上報名系統</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Icons CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts: Noto Serif TC for Zen elegance -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        go: {
-                            black: '#1A1A1A',
-                            white: '#FDFBF7',
-                            wood: '#D4A373',
-                            woodlight: '#FAEDCD',
-                            wooddark: '#A97142',
-                            slate: '#2C3539',
-                            gold: '#C5A059'
-                        }
-                    },
-                    fontFamily: {
-                        serif: ['"Noto Serif TC"', 'serif'],
-                        sans: ['"Noto Sans TC"', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body {
-            font-family: 'Noto Sans TC', sans-serif;
-            background-color: #F8F6F0;
-            color: #2C3539;
-        }
-        .title-serif {
-            font-family: 'Noto Serif TC', serif;
-        }
-        .go-grid-pattern {
-            background-size: 30px 30px;
-            background-image: linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
-                              linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>115學年度 第1學期 · 3D 校園課程地圖</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', 'Plus Jakarta Sans', sans-serif;
+      background: #8ecae6;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* 3D 漂浮標籤容器 */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      overflow: hidden;
+    }
+    .building-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease, filter 0.2s ease;
+    }
+    .building-tag:hover {
+      transform: translate(-50%, -108%) scale(1.06);
+      z-index: 30;
+    }
+    .building-tag.dimmed {
+      opacity: 0.35;
+      filter: grayscale(0.5);
+    }
+    .building-tag.active .tag-card {
+      ring: 3px;
+      border-color: #f97316;
+      box-shadow: 0 10px 25px -5px rgba(249, 115, 22, 0.45), 0 0 0 3px rgba(251, 146, 60, 0.4);
+    }
+    .avatar-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.2s ease;
+    }
+    .npc-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      z-index: 28;
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translate(-50%, -85%) scale(0.8); }
+      100% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    }
+    /* 自訂捲軸 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.6);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.6);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.8);
+    }
+    textarea, input, select {
+      user-select: text;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between selection:bg-go-wood selection:text-white">
+<body class="text-slate-800">
 
-    <nav class="sticky top-0 z-50 bg-go-black/95 text-go-white shadow-md backdrop-blur-md border-b border-go-gold/30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('info')">
-                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-gray-100 to-gray-300 flex items-center justify-center shadow-inner border border-gray-400 text-go-black">
-                        <div class="w-6 h-6 rounded-full bg-go-black shadow-md flex items-center justify-center">
-                            <div class="w-2 h-2 rounded-full bg-white/40"></div>
-                        </div>
-                    </div>
-                    <div>
-                        <span class="title-serif text-lg sm:text-xl font-bold tracking-wider text-go-white block leading-tight">2026 全國圍棋公開錦標賽</span>
-                        <span class="text-xs text-go-gold tracking-widest block font-serif">NATIONAL GO CHAMPIONSHIP</span>
-                    </div>
-                </div>
+  <!-- 3D 渲染畫布 -->
+  <div id="canvas-container"></div>
 
-                <div class="flex items-center space-x-2 sm:space-x-4">
-                    <button onclick="switchTab('info')" id="nav-info-btn" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 bg-go-wood text-white shadow">
-                        <i class="fa-solid fa-circle-info mr-1"></i> 比賽簡章
-                    </button>
-                    <button onclick="switchTab('register')" id="nav-reg-btn" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-gray-800 text-gray-300">
-                        <i class="fa-solid fa-pen-nib mr-1"></i> 我要報名
-                    </button>
-                    <button onclick="openAdminAuthModal()" id="nav-admin-btn" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-gray-800 text-gray-300 border border-gray-700">
-                        <i class="fa-solid fa-lock mr-1"></i> 主辦後台
-                    </button>
-                </div>
-            </div>
+  <!-- 3D 投影漂浮標籤層 -->
+  <div id="labels-layer"></div>
+
+  <!-- 頂部簡潔導覽列 -->
+  <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+    <!-- 左側學期標題與星期篩選膠囊 -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-2 bg-white/85 backdrop-blur-md border border-white/90 shadow-lg shadow-sky-900/10 rounded-2xl px-3.5 py-2">
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-200/80">
+        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-sm font-bold text-sm">
+          校
+        </span>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-800 leading-tight">
+            115學年度 第1學期 · 3D 校園課程地圖
+          </h1>
+          <p class="text-[11px] text-slate-500 font-medium hidden sm:block">點擊校園建築前往教室並瀏覽課綱</p>
         </div>
-    </nav>
+      </div>
 
-    <main class="flex-grow">
-        
-        <div class="relative bg-go-black text-white overflow-hidden py-12 sm:py-16 border-b-4 border-go-wood">
-            <div class="absolute inset-0 opacity-10 go-grid-pattern pointer-events-none"></div>
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-                    <div class="md:col-span-8 text-center md:text-left space-y-4">
-                        <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-go-gold/20 border border-go-gold/40 text-go-gold text-xs sm:text-sm font-medium">
-                            <i class="fa-solid fa-trophy"></i>
-                            <span>2026 年度圍棋盛事・手談論道</span>
-                        </div>
-                        <h1 class="title-serif text-3xl sm:text-5xl font-black text-go-white tracking-wide leading-tight">
-                            2026 全國圍棋公開錦標賽
-                        </h1>
-                        <p class="text-gray-300 text-sm sm:text-base max-w-2xl leading-relaxed font-light">
-                            以棋會友，展現精湛棋藝！全台各段位與級位選手大聚會，爭奪最高榮譽與豐富獎金獎品。
-                        </p>
-                        <div class="pt-2 flex flex-wrap gap-4 justify-center md:justify-start text-xs sm:text-sm">
-                            <div class="bg-gray-800/80 px-4 py-2 rounded-lg border border-gray-700 flex items-center space-x-2">
-                                <i class="fa-solid fa-clock text-go-gold"></i>
-                                <span>報名截止：<strong class="text-white font-bold">2026年10月31日 23:59</strong></span>
-                            </div>
-                            <div class="bg-gray-800/80 px-4 py-2 rounded-lg border border-gray-700 flex items-center space-x-2">
-                                <i class="fa-solid fa-calendar-check text-go-gold"></i>
-                                <span>比賽日期：<strong class="text-white font-bold">2026年11月15日 (日)</strong></span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="md:col-span-4 flex justify-center">
-                        <div class="relative w-60 h-60 sm:w-64 sm:h-64 rounded-2xl p-4 bg-gradient-to-b from-amber-200 to-amber-400 shadow-2xl border-4 border-amber-600 flex flex-col justify-between transform rotate-2 hover:rotate-0 transition-transform duration-300">
-                            <div class="absolute inset-2 border border-amber-800/40 rounded-xl go-grid-pattern flex items-center justify-center">
-                                <div class="relative w-full h-full">
-                                    <div class="absolute top-10 left-12 w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 via-black to-black shadow-lg flex items-center justify-center border border-gray-600">
-                                        <div class="w-3 h-3 rounded-full bg-white/20"></div>
-                                    </div>
-                                    <div class="absolute top-20 left-24 w-10 h-10 rounded-full bg-gradient-to-br from-white via-gray-100 to-gray-300 shadow-lg flex items-center justify-center border border-gray-300">
-                                        <div class="w-3 h-3 rounded-full bg-white/80"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="relative z-10 text-center bg-go-black/85 text-go-white py-2 px-3 rounded-lg backdrop-blur-sm border border-go-gold/30">
-                                <p class="title-serif text-sm font-bold text-go-gold">總獎金高達 NT$ 300,000</p>
-                                <p class="text-xs text-gray-300">附贈高級水晶獎盃與頂級雲子圍棋</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div id="tab-info" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
-            
-            <!-- 大會競賽資訊卡片 -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200/80 hover:shadow-md transition">
-                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-go-wooddark flex items-center justify-center text-xl mb-4">
-                        <i class="fa-solid fa-location-dot"></i>
-                    </div>
-                    <h3 class="title-serif text-lg font-bold text-gray-900 mb-2">比賽時間與地點</h3>
-                    <p class="text-sm text-gray-600 leading-relaxed">
-                        <strong>地點：</strong>臺北市立體育館 4 樓 (臺北市松山區南京東路4段10號)<br>
-                        <strong>日期：</strong>2026年11月15日 (星期日)<br>
-                        <strong>時間：</strong>08:00 - 08:50 報到 / 09:00 開賽
-                    </p>
-                </div>
-
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200/80 hover:shadow-md transition">
-                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-go-wooddark flex items-center justify-center text-xl mb-4">
-                        <i class="fa-solid fa-ticket"></i>
-                    </div>
-                    <h3 class="title-serif text-lg font-bold text-gray-900 mb-2">報名費用與資格</h3>
-                    <p class="text-sm text-gray-600 leading-relaxed">
-                        <strong>報名費：</strong>每人 NT$ 600 元 (含午餐餐盒、紀念品)<br>
-                        <strong>對象：</strong>全國圍棋愛好者（依照棋力等級精準分組）<br>
-                        <strong>截止：</strong>2026年10月31日 23:59 止
-                    </p>
-                </div>
-
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200/80 hover:shadow-md transition">
-                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-go-wooddark flex items-center justify-center text-xl mb-4">
-                        <i class="fa-solid fa-building-columns"></i>
-                    </div>
-                    <h3 class="title-serif text-lg font-bold text-gray-900 mb-2">主辦與聯絡單位</h3>
-                    <p class="text-sm text-gray-600 leading-relaxed">
-                        <strong>主辦單位：</strong>中華民國圍棋推廣協會<br>
-                        <strong>協辦單位：</strong>臺北市圍棋棋院、黑白手談會<br>
-                        <strong>聯絡電話：</strong>(02) 2345-6789<br>
-                        <strong>Email：</strong>service@gocompetition.tw
-                    </p>
-                </div>
-            </div>
-
-            <!-- 詳細的各組獎勵與獎品清單 -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
-                <div class="bg-go-black px-6 py-4 text-white flex justify-between items-center border-b border-go-gold/30">
-                    <h2 class="title-serif text-xl font-bold flex items-center">
-                        <i class="fa-solid fa-award text-go-gold mr-3"></i> 各組獎勵與榮譽獎品明細
-                    </h2>
-                    <span class="text-xs bg-go-gold/20 text-go-gold px-3 py-1 rounded-full border border-go-gold/30">賽事總獎金 NT$300,000</span>
-                </div>
-                <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    
-                    <!-- 高段組獎項 -->
-                    <div class="rounded-xl border border-amber-200 bg-gradient-to-b from-amber-50/80 to-white p-5 flex flex-col justify-between shadow-sm">
-                        <div>
-                            <div class="flex justify-between items-center mb-3">
-                                <h3 class="title-serif font-bold text-lg text-gray-900">高段組 (6-7段)</h3>
-                                <span class="px-2 py-0.5 text-xs bg-amber-200 text-amber-900 font-bold rounded">競技組</span>
-                            </div>
-                            <ul class="text-xs text-gray-700 space-y-2 leading-relaxed">
-                                <li><strong class="text-amber-800">冠軍：</strong>獎金 NT$ 30,000 + 頂級特製水晶獎盃 + 頂級雙凸雲子圍棋一組 + 獲獎證書</li>
-                                <li><strong class="text-amber-800">亞軍：</strong>獎金 NT$ 15,000 + 水晶獎盃 + 精裝楠木棋盒 + 獲獎證書</li>
-                                <li><strong class="text-amber-800">季軍：</strong>獎金 NT$ 8,000 + 水晶獎盃 + 獲獎證書</li>
-                                <li><strong>第 4-8 名：</strong>獎金 NT$ 2,000 + 榮譽獎牌 + 獲獎證書</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- 段位組獎項 -->
-                    <div class="rounded-xl border border-amber-200 bg-gradient-to-b from-amber-50/80 to-white p-5 flex flex-col justify-between shadow-sm">
-                        <div>
-                            <div class="flex justify-between items-center mb-3">
-                                <h3 class="title-serif font-bold text-lg text-gray-900">段位組 (1-5段)</h3>
-                                <span class="px-2 py-0.5 text-xs bg-amber-200 text-amber-900 font-bold rounded">段位組</span>
-                            </div>
-                            <ul class="text-xs text-gray-700 space-y-2 leading-relaxed">
-                                <li><strong class="text-amber-800">冠軍：</strong>獎金 NT$ 10,000 + 榮譽獎盃 + 精裝木質19路圍棋盤 + 升段證書申請資格</li>
-                                <li><strong class="text-amber-800">亞軍：</strong>獎金 NT$ 6,000 + 榮譽獎盃 + 高檔圍棋袋 + 升段證書申請資格</li>
-                                <li><strong class="text-amber-800">季軍：</strong>獎金 NT$ 3,000 + 榮譽獎盃 + 升段證書申請資格</li>
-                                <li><strong>第 4-8 名：</strong>精美紀念禮品 + 獲獎證書</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- 級位組獎項 -->
-                    <div class="rounded-xl border border-gray-200 bg-gradient-to-b from-gray-50/80 to-white p-5 flex flex-col justify-between shadow-sm">
-                        <div>
-                            <div class="flex justify-between items-center mb-3">
-                                <h3 class="title-serif font-bold text-lg text-gray-900">甲乙丙丁級組</h3>
-                                <span class="px-2 py-0.5 text-xs bg-gray-200 text-gray-800 font-bold rounded">晉級組</span>
-                            </div>
-                            <ul class="text-xs text-gray-700 space-y-2 leading-relaxed">
-                                <li><strong class="text-gray-900">前 4 名：</strong>頒發精美高級獎盃 + 賽事紀念攜帶式磁吸棋盤組 + 升級/晉段證書申請表</li>
-                                <li><strong class="text-gray-900">第 5-8 名：</strong>獲頒績優獎牌 + 獲獎證書</li>
-                                <li><strong>勝場達標：</strong>頒發晉級證明書 (升班晉級依大會規則執行)</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- 幼兒入門組獎項 -->
-                    <div class="rounded-xl border border-emerald-200 bg-gradient-to-b from-emerald-50/80 to-white p-5 flex flex-col justify-between shadow-sm">
-                        <div>
-                            <div class="flex justify-between items-center mb-3">
-                                <h3 class="title-serif font-bold text-lg text-gray-900">戊/己/庚/幼兒組</h3>
-                                <span class="px-2 py-0.5 text-xs bg-emerald-200 text-emerald-900 font-bold rounded">體驗組</span>
-                            </div>
-                            <ul class="text-xs text-gray-700 space-y-2 leading-relaxed">
-                                <li><strong class="text-emerald-800">前 4 名：</strong>頒發榮譽小獎盃 + 圍棋卡通紀念卡與棋具禮盒</li>
-                                <li><strong class="text-emerald-800">完賽獎：</strong>凡全程完成 5 局比賽者，均可獲得完賽紀念勳章 + 完賽證書</li>
-                                <li><strong>特別鼓勵：</strong>小手彈光芒特展參加獎</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- 競賽級別分組列表 -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
-                <h3 class="title-serif text-lg font-bold text-gray-900 mb-4 flex items-center">
-                    <i class="fa-solid fa-layer-group text-go-wooddark mr-2"></i> 競賽級別與棋力分組標準表
-                </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-                    <div class="p-3 bg-amber-50/60 border border-amber-200/60 rounded-xl">
-                        <strong class="text-gray-900 block text-sm mb-1 title-serif">六段/七段組</strong>
-                        <p class="text-gray-600">具備中華民國圍棋協會證書 6 段或 7 段選手。</p>
-                    </div>
-                    <div class="p-3 bg-amber-50/60 border border-amber-200/60 rounded-xl">
-                        <strong class="text-gray-900 block text-sm mb-1 title-serif">四段/五段組</strong>
-                        <p class="text-gray-600">具備中華民國圍棋協會證書 4 段或 5 段選手。</p>
-                    </div>
-                    <div class="p-3 bg-amber-50/60 border border-amber-200/60 rounded-xl">
-                        <strong class="text-gray-900 block text-sm mb-1 title-serif">初段~三段組</strong>
-                        <p class="text-gray-600">具備中華民國圍棋協會證書 1 段至 3 段選手。</p>
-                    </div>
-                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl">
-                        <strong class="text-gray-900 block text-sm mb-1 title-serif">甲組 (1~3級)</strong>
-                        <p class="text-gray-600">棋力約 1 級至 3 級，衝刺段位選手。</p>
-                    </div>
-                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl">
-                        <strong class="text-gray-900 block text-sm mb-1 title-serif">乙/丙/丁組 (4~15級)</strong>
-                        <p class="text-gray-600">乙組(4-6級)、丙組(7-10級)、丁組(11-15級)。</p>
-                    </div>
-                    <div class="p-3 bg-emerald-50/60 border border-emerald-200/60 rounded-xl">
-                        <strong class="text-gray-900 block text-sm mb-1 title-serif">戊/己/庚/幼兒組 (16~30級)</strong>
-                        <p class="text-gray-600">16-30級入門新手及學齡前兒童(13路盤賽事)。</p>
-                    </div>
-                </div>
-                <div class="mt-8 text-center">
-                    <button onclick="switchTab('register')" class="px-8 py-3 bg-go-wood hover:bg-go-wooddark text-white rounded-xl font-bold shadow-lg transform hover:-translate-y-0.5 transition duration-200">
-                        立即報名參賽 <i class="fa-solid fa-arrow-right ml-2"></i>
-                    </button>
-                </div>
-            </div>
-
-        </div>
-
-        <div id="tab-register" class="hidden max-w-3xl mx-auto px-4 sm:px-6 py-10">
-            <div class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden">
-                <div class="bg-go-black text-white p-6 sm:p-8 border-b border-go-wood/30">
-                    <h2 class="title-serif text-2xl font-bold text-center mb-6 text-go-white">參賽選手線上報名表</h2>
-                    
-                    <div class="flex items-center justify-between relative max-w-md mx-auto">
-                        <div class="absolute top-1/2 left-0 right-0 h-1 bg-gray-700 -translate-y-1/2 z-0"></div>
-                        <div id="step-progress-bar" class="absolute top-1/2 left-0 h-1 bg-go-wood -translate-y-1/2 z-0 transition-all duration-300 w-0"></div>
-
-                        <div class="relative z-10 flex flex-col items-center">
-                            <div id="step-dot-1" class="w-10 h-10 rounded-full bg-go-wood text-white font-bold flex items-center justify-center border-2 border-go-wood shadow">1</div>
-                            <span class="text-xs mt-2 text-gray-300 font-medium">基本資料</span>
-                        </div>
-                        <div class="relative z-10 flex flex-col items-center">
-                            <div id="step-dot-2" class="w-10 h-10 rounded-full bg-gray-800 text-gray-400 font-bold flex items-center justify-center border-2 border-gray-600">2</div>
-                            <span class="text-xs mt-2 text-gray-400 font-medium">棋力組別</span>
-                        </div>
-                        <div class="relative z-10 flex flex-col items-center">
-                            <div id="step-dot-3" class="w-10 h-10 rounded-full bg-gray-800 text-gray-400 font-bold flex items-center justify-center border-2 border-gray-600">3</div>
-                            <span class="text-xs mt-2 text-gray-400 font-medium">確認提交</span>
-                        </div>
-                    </div>
-                </div>
-
-                <form id="go-registration-form" onsubmit="handleFormSubmit(event)" class="p-6 sm:p-8 space-y-6">
-
-                    <!-- STEP 1 -->
-                    <div id="form-step-1" class="space-y-4">
-                        <div class="border-b pb-2 mb-4">
-                            <h3 class="title-serif text-lg font-bold text-gray-800 flex items-center">
-                                <i class="fa-solid fa-user text-go-wooddark mr-2"></i> 第一步：選手個人基本資料
-                            </h3>
-                            <p class="text-xs text-gray-500">請填寫參賽選手真實姓名與身分證明資訊（*為必填欄位）</p>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">選手姓名 <span class="text-red-500">*</span></label>
-                                <input type="text" id="reg-name" required placeholder="請輸入全名" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">性別 <span class="text-red-500">*</span></label>
-                                <select id="reg-gender" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm bg-white">
-                                    <option value="">-- 請選擇 --</option>
-                                    <option value="男">男</option>
-                                    <option value="女">女</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">出生年月日 <span class="text-red-500">*</span></label>
-                                <input type="date" id="reg-dob" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">身分證/護照字號 <span class="text-red-500">*</span></label>
-                                <input type="text" id="reg-idcard" required placeholder="用於保險 (例: A123456789)" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm uppercase">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">手機號碼 <span class="text-red-500">*</span></label>
-                                <input type="tel" id="reg-phone" required placeholder="例: 0912345678" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">電子郵件 (Email) <span class="text-red-500">*</span></label>
-                                <input type="email" id="reg-email" required placeholder="例: example@gmail.com" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- STEP 2 (自動連動鎖定) -->
-                    <div id="form-step-2" class="hidden space-y-4">
-                        <div class="border-b pb-2 mb-4">
-                            <h3 class="title-serif text-lg font-bold text-gray-800 flex items-center">
-                                <i class="fa-solid fa-chess-board text-go-wooddark mr-2"></i> 第二步：棋力與自動比賽組別匹配
-                            </h3>
-                            <p class="text-xs text-amber-700 font-medium">系統已開啟棋力與組別自動相符機制，選擇棋力後將自動鎖定對應組別。</p>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">目前棋力級別 <span class="text-red-500">*</span></label>
-                                <select id="reg-rank" onchange="autoMatchGroup()" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm bg-white">
-                                    <option value="">-- 請先選擇您的棋力 --</option>
-                                    <optgroup label="高段組">
-                                        <option value="7段">7段</option>
-                                        <option value="6段">6段</option>
-                                    </optgroup>
-                                    <optgroup label="中高段組">
-                                        <option value="5段">5段</option>
-                                        <option value="4段">4段</option>
-                                    </optgroup>
-                                    <optgroup label="初段組">
-                                        <option value="3段">3段</option>
-                                        <option value="2段">2段</option>
-                                        <option value="1段(初段)">1段 (初段)</option>
-                                    </optgroup>
-                                    <optgroup label="級位組">
-                                        <option value="1~3級">1 ~ 3 級 (甲組)</option>
-                                        <option value="4~6級">4 ~ 6 級 (乙組)</option>
-                                        <option value="7~10級">7 ~ 10 級 (丙組)</option>
-                                        <option value="11~15級">11 ~ 15 級 (丁組)</option>
-                                        <option value="16~20級">16 ~ 20 級 (戊組)</option>
-                                        <option value="21~30級(入門)">21 ~ 30 級 (入門組)</option>
-                                        <option value="無級位/幼兒">幼兒組 (學齡前)</option>
-                                    </optgroup>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">報名比賽組別 <span class="text-red-500">*</span> (系統自動鎖定)</label>
-                                <select id="reg-group" required disabled class="w-full px-4 py-2.5 rounded-xl border border-gray-300 bg-gray-100 text-gray-700 font-bold outline-none text-sm cursor-not-allowed">
-                                    <option value="">-- 隨棋力選擇自動對應 --</option>
-                                    <option value="六段/七段組">六段/七段組</option>
-                                    <option value="四段/五段組">四段/五段組</option>
-                                    <option value="初段~三段組">初段~三段組</option>
-                                    <option value="甲組 (1~3級)">甲組 (1~3級)</option>
-                                    <option value="乙組 (4~6級)">乙組 (4~6級)</option>
-                                    <option value="丙組 (7~10級)">丙組 (7~10級)</option>
-                                    <option value="丁組 (11~15級)">丁組 (11~15級)</option>
-                                    <option value="戊組 (16~20級)">戊組 (16~20級)</option>
-                                    <option value="己/庚組 (入門組)">己/庚組 (入門組)</option>
-                                    <option value="幼兒組">幼兒組 (學齡前)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">所屬棋院/學校/指導老師</label>
-                            <input type="text" id="reg-club" placeholder="例: 台北圍棋棋院 / 華江國小" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">特殊需求或備註</label>
-                            <textarea id="reg-notes" rows="3" placeholder="例如：素食便當需求，或獲得棋力證書年份..." class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm"></textarea>
-                        </div>
-                    </div>
-
-                    <!-- STEP 3 -->
-                    <div id="form-step-3" class="hidden space-y-4">
-                        <div class="border-b pb-2 mb-4">
-                            <h3 class="title-serif text-lg font-bold text-gray-800 flex items-center">
-                                <i class="fa-solid fa-file-contract text-go-wooddark mr-2"></i> 第三步：緊急聯絡人與參賽切結
-                            </h3>
-                            <p class="text-xs text-gray-500">請填寫緊急聯絡人資訊，並勾選同意條款完成報名</p>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">緊急聯絡人姓名 <span class="text-red-500">*</span></label>
-                                <input type="text" id="reg-emergency-name" required placeholder="請輸入姓名" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">緊急聯絡人電話 <span class="text-red-500">*</span></label>
-                                <input type="tel" id="reg-emergency-phone" required placeholder="例: 0987654321" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-go-wood outline-none text-sm">
-                            </div>
-                        </div>
-
-                        <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
-                            <h4 class="font-bold text-sm text-gray-800">參賽條款聲明：</h4>
-                            <p class="text-xs text-gray-600 leading-relaxed">
-                                本人保證上述棋力與個人基本資料完全屬實，並同意大會現場拍攝宣傳照片與保險條款，願遵守大會裁判之最終判決。
-                            </p>
-                            <label class="flex items-center space-x-2 cursor-pointer pt-2">
-                                <input type="checkbox" id="reg-terms" required class="w-4 h-4 text-go-wood rounded border-gray-300">
-                                <span class="text-sm font-semibold text-gray-800">我已閱讀並同意以上參賽聲明條款 <span class="text-red-500">*</span></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div class="pt-4 border-t flex items-center justify-between">
-                        <button type="button" id="btn-prev" onclick="changeStep(-1)" class="hidden px-5 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-medium hover:bg-gray-100 text-sm">
-                            <i class="fa-solid fa-arrow-left mr-1"></i> 上一步
-                        </button>
-                        
-                        <div class="ml-auto flex space-x-3">
-                            <button type="button" id="btn-next" onclick="changeStep(1)" class="px-6 py-2.5 rounded-xl bg-go-wood text-white font-bold hover:bg-go-wooddark transition shadow text-sm">
-                                下一步 <i class="fa-solid fa-arrow-right ml-1"></i>
-                            </button>
-                            <button type="submit" id="btn-submit" class="hidden px-8 py-2.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 transition shadow text-sm">
-                                <i class="fa-solid fa-check-circle mr-1"></i> 確認提交報名
-                            </button>
-                        </div>
-                    </div>
-
-                </form>
-            </div>
-        </div>
-
-        <div id="tab-admin" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                    <h2 class="title-serif text-xl font-bold text-gray-900 flex items-center">
-                        <i class="fa-solid fa-user-shield text-emerald-600 mr-2"></i> 主辦單位 - 後台報名管理 (已安全解鎖)
-                    </h2>
-                    <p class="text-xs text-gray-500 mt-1">您現在具有管理員權限，可檢視、檢索與下載全體報名選手清單。</p>
-                </div>
-
-                <div class="flex items-center space-x-3">
-                    <button onclick="exportToCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-sm transition flex items-center shadow">
-                        <i class="fa-solid fa-file-csv mr-2"></i> 匯出 CSV Excel 檔
-                    </button>
-                    <button onclick="lockAdmin()" class="px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-medium text-xs transition border border-red-200">
-                        <i class="fa-solid fa-lock mr-1"></i> 登出並上鎖後台
-                    </button>
-                </div>
-            </div>
-
-            <!-- 數據統計 -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-                    <p class="text-xs text-gray-500 font-medium">總報名人數</p>
-                    <p id="stat-total" class="text-2xl font-black text-gray-900 title-serif mt-1">0</p>
-                </div>
-                <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-                    <p class="text-xs text-gray-500 font-medium">段位組人數</p>
-                    <p id="stat-dan" class="text-2xl font-black text-go-wooddark title-serif mt-1">0</p>
-                </div>
-                <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-                    <p class="text-xs text-gray-500 font-medium">級位組人數</p>
-                    <p id="stat-kyu" class="text-2xl font-black text-blue-600 title-serif mt-1">0</p>
-                </div>
-                <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-                    <p class="text-xs text-gray-500 font-medium">入門/幼兒組</p>
-                    <p id="stat-beginner" class="text-2xl font-black text-emerald-600 title-serif mt-1">0</p>
-                </div>
-            </div>
-
-            <!-- 搜尋與篩選 -->
-            <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
-                <div class="relative w-full sm:w-72">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                    <input type="text" id="admin-search" oninput="renderAdminTable()" placeholder="搜尋姓名、電話、編號..." class="w-full pl-9 pr-4 py-2 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-go-wood">
-                </div>
-
-                <div class="flex items-center space-x-3 w-full sm:w-auto">
-                    <select id="admin-filter-group" onchange="renderAdminTable()" class="px-3 py-2 border rounded-xl text-sm bg-white outline-none focus:ring-2 focus:ring-go-wood w-full sm:w-auto">
-                        <option value="">-- 全部報名組別 --</option>
-                        <option value="六段/七段組">六段/七段組</option>
-                        <option value="四段/五段組">四段/五段組</option>
-                        <option value="初段~三段組">初段~三段組</option>
-                        <option value="甲組 (1~3級)">甲組 (1~3級)</option>
-                        <option value="乙組 (4~6級)">乙組 (4~6級)</option>
-                        <option value="丙組 (7~10級)">丙組 (7~10級)</option>
-                        <option value="丁組 (11~15級)">丁組 (11~15級)</option>
-                        <option value="戊組 (16~20級)">戊組 (16~20級)</option>
-                        <option value="己/庚組 (入門組)">己/庚組 (入門組)</option>
-                        <option value="幼兒組">幼兒組</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- 名單表格 -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm text-gray-600">
-                        <thead class="bg-gray-100 text-gray-800 font-semibold border-b">
-                            <tr>
-                                <th class="p-3.5 pl-5">報名編號</th>
-                                <th class="p-3.5">姓名 / 性別</th>
-                                <th class="p-3.5">報名組別 / 棋力</th>
-                                <th class="p-3.5">聯絡電話</th>
-                                <th class="p-3.5">所屬單位</th>
-                                <th class="p-3.5">報名時間</th>
-                                <th class="p-3.5 pr-5 text-right">操作</th>
-                            </tr>
-                        </thead>
-                        <tbody id="admin-table-body" class="divide-y divide-gray-100"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- 後台密碼登入驗證 Modal -->
-    <div id="admin-auth-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-gray-200">
-            <div class="w-14 h-14 bg-amber-100 text-go-wooddark rounded-full flex items-center justify-center mx-auto text-2xl shadow-inner">
-                <i class="fa-solid fa-shield-halved"></i>
-            </div>
-            <div>
-                <h3 class="title-serif text-xl font-bold text-gray-900">主辦單位權限驗證</h3>
-                <p class="text-xs text-gray-500 mt-1">請輸入管理員密碼以進入選手管理後台</p>
-            </div>
-            <div>
-                <input type="password" id="admin-pass-input" placeholder="請輸入密碼 (預設: go2026admin)" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-center font-mono focus:ring-2 focus:ring-go-wood outline-none text-sm">
-                <p id="admin-auth-error" class="text-xs text-red-500 mt-1.5 hidden font-semibold">密碼錯誤，請重新輸入！</p>
-            </div>
-            <div class="flex space-x-2 pt-2">
-                <button onclick="closeAdminAuthModal()" class="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-100 transition">取消</button>
-                <button onclick="verifyAdminPassword()" class="flex-1 py-2.5 rounded-xl bg-go-black text-white text-sm font-semibold hover:bg-gray-800 transition">進入後台</button>
-            </div>
-        </div>
+      <!-- 星期篩選膠囊 -->
+      <div id="day-filters" class="flex items-center gap-1 overflow-x-auto py-0.5">
+        <button data-day="ALL" class="day-pill active px-2.5 py-1 rounded-xl text-xs font-bold transition bg-sky-600 text-white shadow-sm">全部</button>
+        <button data-day="週一" class="day-pill px-2.5 py-1 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-sky-50">週一</button>
+        <button data-day="週二" class="day-pill px-2.5 py-1 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-sky-50">週二</button>
+        <button data-day="週三" class="day-pill px-2.5 py-1 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-sky-50">週三</button>
+        <button data-day="週四" class="day-pill px-2.5 py-1 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-sky-50">週四</button>
+        <button data-day="週五" class="day-pill px-2.5 py-1 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-sky-50">週五</button>
+      </div>
     </div>
 
-    <!-- 報名成功憑證 Modal -->
-    <div id="success-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 text-center space-y-5 shadow-2xl border border-gray-100">
-            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner">
-                <i class="fa-solid fa-check"></i>
-            </div>
-            <div>
-                <h3 class="title-serif text-2xl font-bold text-gray-900">報名成功！</h3>
-                <p class="text-xs text-gray-500 mt-1">感謝您報名 2026 全國圍棋公開錦標賽</p>
-            </div>
-            <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-left space-y-2">
-                <div class="flex justify-between items-center">
-                    <span class="text-xs text-gray-500 font-medium">報名憑證編號</span>
-                    <span id="modal-reg-id" class="title-serif text-base font-bold text-go-wooddark">GO2026001</span>
-                </div>
-                <div class="flex justify-between items-center text-xs">
-                    <span class="text-gray-500">選手姓名：</span>
-                    <span id="modal-reg-name" class="font-semibold text-gray-800">--</span>
-                </div>
-                <div class="flex justify-between items-center text-xs">
-                    <span class="text-gray-500">參賽組別：</span>
-                    <span id="modal-reg-group" class="font-semibold text-gray-800">--</span>
-                </div>
-            </div>
-            <div class="flex space-x-3 pt-2">
-                <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-go-black text-white text-sm font-semibold hover:bg-gray-800 transition">確認並關閉</button>
-            </div>
+    <!-- 右側功能按鈕 -->
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button id="btn-timetable" class="flex items-center gap-1.5 bg-white/90 hover:bg-white backdrop-blur-md text-slate-800 border border-white shadow-lg shadow-sky-900/10 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold transition active:scale-95">
+        <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>週間課表總覽</span>
+      </button>
+      <button id="btn-add-course" class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-lg shadow-orange-500/25 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span>自訂課程</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 左下角角色互動控制膠囊 -->
+  <div class="fixed bottom-4 left-4 z-30 flex flex-col gap-2">
+    <div class="bg-white/88 backdrop-blur-md border border-white shadow-xl shadow-slate-900/10 rounded-2xl p-2 flex items-center gap-1.5">
+      <div class="flex items-center gap-2 pl-2 pr-2.5 border-r border-slate-200">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <div class="leading-tight">
+          <div class="text-xs font-extrabold text-slate-800">自己</div>
+          <div id="avatar-status-text" class="text-[10px] font-medium text-slate-500">中央櫻花廣場</div>
         </div>
+      </div>
+
+      <button id="btn-action-wave" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold transition flex items-center gap-1 active:scale-95" title="揮手打招呼">
+        <span>👋</span>
+        <span class="hidden sm:inline">揮手</span>
+      </button>
+      <button id="btn-action-cheer" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold transition flex items-center gap-1 active:scale-95" title="開心跳躍">
+        <span>✨</span>
+        <span class="hidden sm:inline">跳躍</span>
+      </button>
+      <button id="btn-toggle-pace" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition flex items-center gap-1 active:scale-95" title="切換步行與慢跑">
+        <span id="pace-icon">🚶</span>
+        <span id="pace-label" class="hidden sm:inline">步行中</span>
+      </button>
+      <button id="btn-reset-view" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition active:scale-95" title="回到校園全景視角">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 右側滑出式課綱瀏覽抽屜 -->
+  <aside id="syllabus-drawer" class="fixed top-0 right-0 bottom-0 w-full sm:w-[430px] max-w-full bg-white/95 backdrop-blur-xl border-l border-slate-200/80 shadow-2xl z-40 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+    <!-- 抽屜頂部色彩橫幅 -->
+    <div id="drawer-banner" class="relative px-5 pt-5 pb-4 bg-gradient-to-br from-sky-600 to-indigo-700 text-white shrink-0">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+            <span id="drawer-day-badge" class="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold">週一 09:10–12:00</span>
+            <span id="drawer-credits-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-slate-900 text-xs font-extrabold">3 學分</span>
+            <span id="drawer-room-badge" class="px-2.5 py-0.5 rounded-full bg-black/20 text-xs font-semibold">商管創新館 A201</span>
+          </div>
+          <h2 id="drawer-title" class="text-xl font-black tracking-tight leading-snug">課程名稱</h2>
+          <p id="drawer-instructor" class="text-xs text-white/85 font-medium mt-1">授課教師：林教授</p>
+        </div>
+        <button id="btn-close-drawer" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 快速切換至其他課程建築 -->
+      <div class="mt-3 pt-3 border-t border-white/15 flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1" id="drawer-quick-nav"></div>
     </div>
 
-    <footer class="bg-go-black border-t border-go-gold/20 text-gray-400 py-8 text-xs">
-        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
-            <p class="title-serif text-sm text-gray-300 font-semibold">2026 全國圍棋公開錦標賽 籌備委員會</p>
-            <p>© 2026 All Rights Reserved. 中華民國圍棋推廣協會 版權所有</p>
+    <!-- 抽屜可捲動內容區 -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5">
+      <!-- 課程簡介 -->
+      <section class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
+        <div class="flex items-center justify-between mb-1.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">課程核心簡介</h3>
+          <button id="btn-edit-current-course" class="text-xs font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            編輯課綱
+          </button>
         </div>
-    </footer>
+        <p id="drawer-summary" class="text-sm text-slate-700 leading-relaxed"></p>
+      </section>
 
-    <script>
-        let currentStep = 1;
-        let isAdminLoggedIn = false;
-        let registrations = [];
+      <!-- 課程大綱與學習進度 -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-4 rounded-full bg-sky-500"></span>
+            <span>學期課綱與修課進度</span>
+          </h3>
+          <span id="drawer-progress-text" class="text-xs font-extrabold text-sky-600">0% 完成</span>
+        </div>
+        <!-- 進度條 -->
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-3 border border-slate-200/60">
+          <div id="drawer-progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <!-- 週次清單 -->
+        <div id="drawer-syllabus-list" class="space-y-2"></div>
+      </section>
 
-        const defaultMockData = [
-            {
-                id: "GO2026001",
-                name: "陳立棋",
-                gender: "男",
-                dob: "2010-05-12",
-                idcard: "A123456789",
-                phone: "0912345678",
-                email: "chen.go@gmail.com",
-                rank: "5段",
-                group: "四段/五段組",
-                club: "大安圍棋棋院",
-                notes: "需素食便當",
-                emergencyName: "陳大明",
-                emergencyPhone: "0987654321",
-                time: "2026-10-05 14:20"
-            },
-            {
-                id: "GO2026002",
-                name: "林弈心",
-                gender: "女",
-                dob: "2015-08-20",
-                idcard: "B298765432",
-                phone: "0922334455",
-                email: "lin.yixin@yahoo.com.tw",
-                rank: "1~3級",
-                group: "甲組 (1~3級)",
-                club: "名人圍棋道場",
-                notes: "無",
-                emergencyName: "林媽媽",
-                emergencyPhone: "0911223344",
-                time: "2026-10-06 09:15"
-            }
-        ];
+      <!-- 評分標準與指定教材 -->
+      <section class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70 space-y-3">
+        <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+          <span class="w-2 h-4 rounded-full bg-amber-500"></span>
+          <span>評分比重與指定教材</span>
+        </h3>
+        <div id="drawer-grading-bars" class="space-y-2.5"></div>
+        <div class="pt-2 border-t border-slate-200/80">
+          <div class="text-[11px] font-bold text-slate-400 mb-0.5">指定教科書 / 參考資源</div>
+          <div id="drawer-textbook" class="text-xs font-medium text-slate-700"></div>
+        </div>
+      </section>
 
-        window.onload = function() {
-            loadLocalStorageData();
-        };
+      <!-- 個人修課筆記 -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-4 rounded-full bg-emerald-500"></span>
+            <span>個人修課筆記</span>
+          </h3>
+          <span id="note-saved-badge" class="text-[11px] font-bold text-emerald-600 opacity-0 transition-opacity">已自動儲存</span>
+        </div>
+        <textarea id="drawer-notes" rows="3" placeholder="記錄本週作業重點、分組組員或期中考試提醒..." class="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition"></textarea>
+      </section>
+    </div>
+  </aside>
 
-        function loadLocalStorageData() {
-            const saved = localStorage.getItem('go_registrations_2026');
-            if (saved) {
-                try { registrations = JSON.parse(saved); } catch(e) { registrations = [...defaultMockData]; }
-            } else {
-                registrations = [...defaultMockData];
-                saveToLocalStorage();
-            }
+  <!-- 週間課表總覽彈窗 -->
+  <div id="timetable-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-900/45 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black">115學年度 第1學期 · 週間課表總覽</h2>
+          <p class="text-xs text-white/80 mt-0.5">點擊任一課程卡片，即可在 3D 校園地圖前往該系館並開啟課綱</p>
+        </div>
+        <button id="btn-close-timetable" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-4 sm:p-6 overflow-auto custom-scroll flex-1">
+        <div id="timetable-grid" class="grid grid-cols-1 md:grid-cols-5 gap-3"></div>
+      </div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div id="timetable-stats" class="font-bold"></div>
+        <button id="btn-reset-demo-data" class="text-slate-400 hover:text-rose-600 font-semibold transition">重設為預設學期課表</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增 / 編輯課程彈窗 -->
+  <div id="course-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-900/45 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="editor-modal-title" class="text-lg font-black">新增校園課程建築</h2>
+          <p class="text-xs text-white/85">系統將自動在校園地圖建立對應的獨立 3D 系館</p>
+        </div>
+        <button id="btn-close-editor" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="course-editor-form" class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-4">
+        <input type="hidden" id="edit-course-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">課程名稱 *</label>
+            <input id="edit-title" type="text" required placeholder="例如：人工智慧導論" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">上課星期 *</label>
+            <select id="edit-day" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="週一">週一</option>
+              <option value="週二">週二</option>
+              <option value="週三">週三</option>
+              <option value="週四">週四</option>
+              <option value="週五">週五</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">上課時段 *</label>
+            <input id="edit-time" type="text" required placeholder="09:10–12:00" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">系館與教室代碼 *</label>
+            <input id="edit-room" type="text" required placeholder="電資研發館 G204" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">授課教師 *</label>
+              <input id="edit-instructor" type="text" required placeholder="王教授" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">學分數</label>
+              <input id="edit-credits" type="number" min="1" max="6" value="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+            </div>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">課程簡介</label>
+            <textarea id="edit-summary" rows="2" placeholder="簡述這門課的學習目標與核心內容..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">課綱單元主題（每行一項單元）</label>
+            <textarea id="edit-syllabus-lines" rows="4" placeholder="第1週：課程導論與環境建置&#10;第2週：核心理論與案例研討&#10;第3週：期中專題提案" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">指定教科書 / 參考資料</label>
+            <input id="edit-textbook" type="text" placeholder="講義與自編數位教材" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          </div>
+        </div>
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="btn-delete-course" class="hidden px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">刪除此課程</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-editor" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-extrabold shadow-md hover:from-amber-600 hover:to-orange-600 transition">儲存並更新 3D 校園</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 輕量訊息提示 Toast -->
+  <div id="toast-box" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-2">
+    <div id="toast-text" class="px-4 py-2 rounded-full bg-slate-900/85 text-white text-xs font-bold shadow-xl backdrop-blur-md"></div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 學期課程預設資料與狀態管理 (localStorage 持久化)
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'anime_campus_courses_v1';
+
+    const DEFAULT_COURSES = [
+      {
+        id: 'c-marketing',
+        title: '行銷通路與零售管理',
+        day: '週一',
+        time: '09:10–12:00',
+        credits: 3,
+        buildingName: '商管創新館',
+        room: 'A201',
+        instructor: '林教授',
+        archType: 'business',
+        accentHex: '#ea580c',
+        bannerGradient: 'from-orange-500 to-amber-600',
+        summary: '探討全通路零售策略、供應鏈協同運作、門市體驗設計與數位新零售商業模式，透過國內外指標品牌個案剖析通路決策。',
+        textbook: '《零售管理與全通路策略》第4版（林文傑 著）',
+        grading: [
+          { label: '平時個案與隨堂討論', weight: 30, color: 'bg-amber-500' },
+          { label: '期中通路診斷報告', weight: 30, color: 'bg-orange-500' },
+          { label: '期末新零售企劃簡報', weight: 40, color: 'bg-rose-500' }
+        ],
+        syllabus: [
+          { week: 'W1–W2', topic: '全通路時代的零售演進與消費者旅程', done: true },
+          { week: 'W3–W4', topic: '實體門市選址、動線規劃與空間心理學', done: true },
+          { week: 'W5–W6', topic: '供應鏈物流與即時庫存補貨機制', done: false },
+          { week: 'W7–W8', topic: '期中個案發表：連鎖超商與電商平台競合', done: false },
+          { week: 'W9–W12', topic: '會員經濟、CRM 數據分群與精準推播', done: false },
+          { week: 'W13–W16', topic: '期末零售品牌全通路轉型專案總決賽', done: false }
+        ],
+        notes: '記得第 5 週前要完成便利商店門市動線實地觀察紀錄表。'
+      },
+      {
+        id: 'c-stats',
+        title: '機率與統計學',
+        day: '週二',
+        time: '13:10–16:00',
+        credits: 3,
+        buildingName: '數理思源樓',
+        room: 'B105',
+        instructor: '陳教授',
+        archType: 'science',
+        accentHex: '#2563eb',
+        bannerGradient: 'from-blue-600 to-indigo-700',
+        summary: '建立隨機變數、常見機率分配、中央極限定理、區間估計與假設檢定的嚴謹觀念，並結合實證數據進行迴歸分析。',
+        textbook: 'Probability & Statistics for Engineers & Scientists (Walpole)',
+        grading: [
+          { label: '習題演練與小考', weight: 25, color: 'bg-sky-500' },
+          { label: '期中筆試測驗', weight: 35, color: 'bg-blue-600' },
+          { label: '期末統計實證與考試', weight: 40, color: 'bg-indigo-600' }
+        ],
+        syllabus: [
+          { week: 'W1–W2', topic: '樣本空間、條件機率與貝氏定理應用', done: true },
+          { week: 'W3–W4', topic: '離散型隨機變數（二項、卜瓦松分配）', done: true },
+          { week: 'W5–W6', topic: '連續型隨機變數與常態分配標準化', done: true },
+          { week: 'W7–W8', topic: '抽樣分配與中央極限定理模擬驗證', done: false },
+          { week: 'W9–W12', topic: '母體平均數與比例之信賴區間與假設檢定', done: false },
+          { week: 'W13–W16', topic: '變異數分析 (ANOVA) 與線性迴歸模型', done: false }
+        ],
+        notes: '計算機記得帶進考場，常態分配 Z 表會由助教統一發放。'
+      },
+      {
+        id: 'c-web',
+        title: '動態網頁程式設計',
+        day: '週三',
+        time: '09:10–12:00',
+        credits: 3,
+        buildingName: '資訊工程館',
+        room: 'C302',
+        instructor: '張教授',
+        archType: 'tech',
+        accentHex: '#0891b2',
+        bannerGradient: 'from-cyan-600 to-teal-700',
+        summary: '深入現代前端工程架構，從 ES6+ 非同步程式設計、DOM 互動操作、RESTful API 串接到元件化狀態管理與部署實務。',
+        textbook: 'MDN Web Docs &《現代全端網頁開發實戰》',
+        grading: [
+          { label: '每週上機實作 Lab', weight: 35, color: 'bg-cyan-500' },
+          { label: '期中互動網頁作品', weight: 30, color: 'bg-teal-600' },
+          { label: '期末完整應用系統專題', weight: 35, color: 'bg-emerald-600' }
+        ],
+        syllabus: [
+          { week: 'W1–W2', topic: '現代 HTML5 語意化架構與響應式排版', done: true },
+          { week: 'W3–W4', topic: 'JavaScript 閉包、事件循環與非同步 Fetch API', done: true },
+          { week: 'W5–W6', topic: '前端狀態管理與本地持久化儲存設計', done: false },
+          { week: 'W7–W8', topic: '期中實作展示：即時天氣與校園生活儀表板', done: false },
+          { week: 'W9–W12', topic: '前後端分離架構、身份驗證與 WebSocket', done: false },
+          { week: 'W13–W16', topic: '效能最佳化、無障礙設計與雲端自動化部署', done: false }
+        ],
+        notes: '本週 Lab 需在週五晚上 23:59 前推送到 GitHub Classroom。'
+      },
+      {
+        id: 'c-db',
+        title: '資料庫系統與應用',
+        day: '週四',
+        time: '10:10–12:00',
+        credits: 2,
+        buildingName: '圖資數位中心',
+        room: 'D401',
+        instructor: '黃教授',
+        archType: 'library',
+        accentHex: '#0d9488',
+        bannerGradient: 'from-emerald-600 to-teal-700',
+        summary: '學習關聯式資料庫理論、實體關聯圖 (ER Model) 塑模、正規化設計、進階 SQL 查詢最佳化與交易並行控制機制。',
+        textbook: 'Database System Concepts (Silberschatz et al.)',
+        grading: [
+          { label: 'SQL 查詢與塑模作業', weight: 30, color: 'bg-emerald-500' },
+          { label: '期中資料庫設計筆試', weight: 35, color: 'bg-teal-600' },
+          { label: '期末系統資料倉儲實作', weight: 35, color: 'bg-green-600' }
+        ],
+        syllabus: [
+          { week: 'W1–W2', topic: '資料庫管理系統架構與關聯式代數基礎', done: true },
+          { week: 'W3–W4', topic: 'ER 實體關聯圖設計與轉化為資料表綱要', done: false },
+          { week: 'W5–W6', topic: '功能相依性與 1NF / 2NF / 3NF / BCNF 正規化', done: false },
+          { week: 'W7–W8', topic: '進階 SQL 巢狀查詢、視觀表與索引結構', done: false },
+          { week: 'W9–W12', topic: '交易管理 ACID 特性與死結預防機制', done: false },
+          { week: 'W13–W16', topic: 'NoSQL 文件資料庫簡介與混合架構專題', done: false }
+        ],
+        notes: '下週四小考範圍涵蓋 ER 圖轉關聯綱要與外鍵限制條件。'
+      },
+      {
+        id: 'c-3d',
+        title: '互動媒體與 3D 視覺設計',
+        day: '週四',
+        time: '14:10–17:00',
+        credits: 3,
+        buildingName: '藝術設計工坊',
+        room: 'E102',
+        instructor: '吳教授',
+        archType: 'studio',
+        accentHex: '#e11d48',
+        bannerGradient: 'from-rose-500 to-pink-600',
+        summary: '結合空間美學、光影色彩學與即時 WebGL 3D 圖學，創作出具備日系動畫質感與直覺互動體驗的數位敘事場景。',
+        textbook: '《即時 3D 圖學與互動視覺美學講義》',
+        grading: [
+          { label: '視覺分鏡與材質練習', weight: 25, color: 'bg-pink-500' },
+          { label: '期中 3D 場景光影創作', weight: 35, color: 'bg-rose-500' },
+          { label: '期末互動媒體展覽作品', weight: 40, color: 'bg-fuchsia-600' }
+        ],
+        syllabus: [
+          { week: 'W1–W2', topic: '3D 空間座標系、攝影機構圖與景深敘事', done: true },
+          { week: 'W3–W4', topic: '非真實感渲染 (NPR) 與賽璐璐著色器原理', done: true },
+          { week: 'W5–W6', topic: '程序化幾何建模與環境粒子氛圍營造', done: true },
+          { week: 'W7–W8', topic: '期中作品評圖：微型奇幻建築場景展示', done: false },
+          { week: 'W9–W12', topic: '角色骨架動畫與滑鼠/觸控空間互動回饋', done: false },
+          { week: 'W13–W16', topic: '期末設計工坊聯展與互動體驗測試', done: false }
+        ],
+        notes: '作品色彩參考新海誠電影的晴空漸層與暖色逆光邊緣光效果！'
+      },
+      {
+        id: 'c-capstone',
+        title: '創新與跨領域專題',
+        day: '週五',
+        time: '10:10–12:00',
+        credits: 2,
+        buildingName: '綜合講堂鐘樓館',
+        room: 'F101',
+        instructor: '李教授',
+        archType: 'clocktower',
+        accentHex: '#7c3aed',
+        bannerGradient: 'from-violet-600 to-purple-700',
+        summary: '整合商管思維、數據分析與數位互動技術，透過設計思考工作坊與業界導師共創，解決真實校園與城市生活議題。',
+        textbook: '《設計思考與跨領域專案管理實戰》',
+        grading: [
+          { label: '工作坊參與與同儕互評', weight: 30, color: 'bg-purple-500' },
+          { label: '期中原型驗證 (MVP)', weight: 30, color: 'bg-violet-600' },
+          { label: '期末成果發表 Demo Day', weight: 40, color: 'bg-indigo-600' }
+        ],
+        syllabus: [
+          { week: 'W1–W2', topic: '跨領域團隊組建與場域痛點探索訪談', done: true },
+          { week: 'W3–W4', topic: '同理心地圖與價值主張畫布工作坊', done: false },
+          { week: 'W5–W6', topic: '快速原型製作 (Rapid Prototyping) 與測試', done: false },
+          { week: 'W7–W8', topic: '期中 MVP 概念驗證審查與導師回饋', done: false },
+          { week: 'W9–W12', topic: '商業模式驗證與使用者體驗迭代優化', done: false },
+          { week: 'W13–W16', topic: '全校跨領域專題 Demo Day 公開發表會', done: false }
+        ],
+        notes: '週五早上 10:00 在鐘樓前廣場集合拍攝團隊專案宣傳照。'
+      }
+    ];
+
+    function loadCourses() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {
+        console.warn('讀取本機課表失敗，使用預設課表', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_COURSES));
+    }
+
+    function saveCourses(courses) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(courses));
+      } catch (e) {
+        console.warn('儲存本機課表失敗', e);
+      }
+    }
+
+    let coursesData = loadCourses();
+    let selectedCourseId = null;
+    let activeDayFilter = 'ALL';
+
+    /**
+     * ============================================================================
+     * 2. Three.js 場景初始化與日系賽璐璐著色器材質工廠
+     * ============================================================================
+     */
+    const container = document.getElementById('canvas-container');
+    const labelsLayer = document.getElementById('labels-layer');
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xd8f1ff, 0.0052);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 450);
+    camera.position.set(0, 44, 62);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    // OrbitControls 設定：左鍵旋轉、右鍵水平平移、滾輪縮放
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.screenSpacePanning = false; // 確保右鍵拖曳是在校園水平面平移
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN
+    };
+    controls.minDistance = 16;
+    controls.maxDistance = 105;
+    controls.maxPolarAngle = Math.PI * 0.455; // 防止攝影機鑽入地面以下
+    controls.minPolarAngle = 0.22;
+    controls.target.set(0, 2, 0);
+
+    // 攝影機平滑聚焦動畫狀態
+    const cameraTransition = {
+      active: false,
+      targetCamPos: new THREE.Vector3(),
+      targetLookAt: new THREE.Vector3()
+    };
+
+    controls.addEventListener('start', () => {
+      cameraTransition.active = false;
+    });
+
+    // 建立 4 階賽璐璐漸層貼圖 (Toon Gradient Map)
+    function createToonGradientTexture() {
+      const colors = new Uint8Array([
+        118, 126, 148, 255, // 陰影面（帶冷紫藍調的日系動畫陰影）
+        182, 190, 208, 255, // 中間過渡面
+        232, 236, 244, 255, // 受光面
+        255, 255, 255, 255  // 高光面
+      ]);
+      const tex = new THREE.DataTexture(colors, 4, 1, THREE.RGBAFormat);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const toonGradient = createToonGradientTexture();
+    const materialCache = new Map();
+
+    function getToonMaterial(hexColor, emissiveHex = 0x000000, emissiveIntensity = 0) {
+      const key = `${hexColor}_${emissiveHex}_${emissiveIntensity}`;
+      if (materialCache.has(key)) return materialCache.get(key);
+      const mat = new THREE.MeshToonMaterial({
+        color: hexColor,
+        gradientMap: toonGradient,
+        emissive: emissiveHex,
+        emissiveIntensity: emissiveIntensity
+      });
+      materialCache.set(key, mat);
+      return mat;
+    }
+
+    const outlineMaterial = new THREE.MeshBasicMaterial({
+      color: 0x263147,
+      side: THREE.BackSide
+    });
+
+    // 為幾何網格加上日系動畫墨線外框 (Inverted-Hull Outline)
+    function addOutline(mesh, thickness = 0.08) {
+      if (!mesh.geometry) return mesh;
+      const outlineMesh = new THREE.Mesh(mesh.geometry, outlineMaterial);
+      outlineMesh.userData.isOutline = true;
+      // 依據網格尺寸計算等比例外擴，避免細長物件變形
+      mesh.geometry.computeBoundingBox();
+      const box = mesh.geometry.boundingBox;
+      const sx = Math.max(0.2, box.max.x - box.min.x);
+      const sy = Math.max(0.2, box.max.y - box.min.y);
+      const sz = Math.max(0.2, box.max.z - box.min.z);
+      outlineMesh.scale.set(
+        1 + thickness / sx,
+        1 + thickness / sy,
+        1 + thickness / sz
+      );
+      mesh.add(outlineMesh);
+      return mesh;
+    }
+
+    function createOutlinedBox(w, h, d, color, outlineThick = 0.08, castShadow = true, receiveShadow = true) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, getToonMaterial(color));
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = receiveShadow;
+      addOutline(mesh, outlineThick);
+      return mesh;
+    }
+
+    function createOutlinedCylinder(rt, rb, h, seg, color, outlineThick = 0.08, castShadow = true) {
+      const geo = new THREE.CylinderGeometry(rt, rb, h, seg);
+      const mesh = new THREE.Mesh(geo, getToonMaterial(color));
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = true;
+      addOutline(mesh, outlineThick);
+      return mesh;
+    }
+
+    /**
+     * ============================================================================
+     * 3. 光源、新海誠風晴空穹頂、雲朵與櫻花花瓣粒子
+     * ============================================================================
+     */
+    const hemiLight = new THREE.HemisphereLight(0xfffdf7, 0x89b4d4, 0.72);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.15);
+    sunLight.position.set(42, 68, 38);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 170;
+    const dShadow = 56;
+    sunLight.shadow.camera.left = -dShadow;
+    sunLight.shadow.camera.right = dShadow;
+    sunLight.shadow.camera.top = dShadow;
+    sunLight.shadow.camera.bottom = -dShadow;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    // 暖色邊緣逆光 (Rim Light)
+    const rimLight = new THREE.DirectionalLight(0xffd6a5, 0.35);
+    rimLight.position.set(-45, 25, -40);
+    scene.add(rimLight);
+
+    // 晴空漸層穹頂
+    function createSkyDome() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 32;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, '#1e6fd9');
+      grad.addColorStop(0.35, '#56ccf2');
+      grad.addColorStop(0.65, '#bae6fd');
+      grad.addColorStop(0.85, '#fef3c7');
+      grad.addColorStop(1.0, '#fde68a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 32, 256);
+      const tex = new THREE.CanvasTexture(canvas);
+      const skyGeo = new THREE.SphereGeometry(210, 32, 20);
+      const skyMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false });
+      const sky = new THREE.Mesh(skyGeo, skyMat);
+      scene.add(sky);
+    }
+    createSkyDome();
+
+    // 遠景山脈與城市剪影環
+    function createDistantHorizon() {
+      const horizonGroup = new THREE.Group();
+      const hillColors = [0x93c5fd, 0x7dd3fc, 0xa5b4fc];
+      for (let i = 0; i < 28; i++) {
+        const angle = (i / 28) * Math.PI * 2;
+        const dist = 105 + (i % 3) * 14;
+        const radius = 16 + (i % 4) * 7;
+        const height = 14 + ((i * 7) % 18);
+        const geo = new THREE.ConeGeometry(radius, height, 6);
+        const mat = new THREE.MeshBasicMaterial({
+          color: hillColors[i % hillColors.length],
+          transparent: true,
+          opacity: 0.55
+        });
+        const hill = new THREE.Mesh(geo, mat);
+        hill.position.set(Math.cos(angle) * dist, height * 0.45 - 2, Math.sin(angle) * dist);
+        hill.rotation.y = i * 0.5;
+        horizonGroup.add(hill);
+      }
+      scene.add(horizonGroup);
+    }
+    createDistantHorizon();
+
+    // 漂浮動畫雲朵
+    const clouds = [];
+    function createClouds() {
+      const cloudMat = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toonGradient });
+      for (let i = 0; i < 12; i++) {
+        const group = new THREE.Group();
+        const puffs = 3 + (i % 3);
+        for (let p = 0; p < puffs; p++) {
+          const r = 2.4 + ((p + i) % 3) * 1.1;
+          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), cloudMat);
+          puff.position.set((p - puffs / 2) * 2.5, (p % 2) * 0.8, ((p * 2) % 3 - 1) * 1.2);
+          puff.scale.set(1.3, 0.72, 1.0);
+          group.add(puff);
+        }
+        const angle = (i / 12) * Math.PI * 2;
+        const radius = 48 + (i % 4) * 16;
+        group.position.set(
+          Math.cos(angle) * radius,
+          28 + (i % 3) * 7,
+          Math.sin(angle) * radius
+        );
+        group.userData = { speed: 0.45 + (i % 4) * 0.15 };
+        scene.add(group);
+        clouds.push(group);
+      }
+    }
+    createClouds();
+
+    // 飄落櫻花花瓣粒子系統
+    const sakuraCount = 220;
+    const sakuraGeo = new THREE.PlaneGeometry(0.32, 0.22);
+    const sakuraMat = new THREE.MeshBasicMaterial({
+      color: 0xffb7d5,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9
+    });
+    const sakuraMesh = new THREE.InstancedMesh(sakuraGeo, sakuraMat, sakuraCount);
+    const sakuraData = [];
+    const dummyObj = new THREE.Object3D();
+
+    for (let i = 0; i < sakuraCount; i++) {
+      sakuraData.push({
+        x: (Math.random() - 0.5) * 90,
+        y: Math.random() * 26 + 1,
+        z: (Math.random() - 0.5) * 90,
+        vy: 0.65 + Math.random() * 0.65,
+        vx: 0.45 + Math.random() * 0.5,
+        phase: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 3
+      });
+    }
+    scene.add(sakuraMesh);
+
+    /**
+     * ============================================================================
+     * 4. 現代日系校園地面、中央櫻花廣場、步道、行道樹與校園設施
+     * ============================================================================
+     */
+    const CAMPUS_RADIUS = 44;
+    const clickableGroundMeshes = [];
+
+    function buildCampusGround() {
+      const groundGroup = new THREE.Group();
+
+      // 基底綠意草坪圓盤
+      const lawnGeo = new THREE.CylinderGeometry(52, 54, 1.6, 48);
+      const lawnMesh = new THREE.Mesh(lawnGeo, getToonMaterial(0x86efac));
+      lawnMesh.position.y = -0.8;
+      lawnMesh.receiveShadow = true;
+      groundGroup.add(lawnMesh);
+      clickableGroundMeshes.push(lawnMesh);
+
+      // 校園外圍淺米色石板邊框
+      const borderRing = new THREE.Mesh(
+        new THREE.RingGeometry(45.5, 48.5, 48),
+        getToonMaterial(0xf1f5f9)
+      );
+      borderRing.rotation.x = -Math.PI / 2;
+      borderRing.position.y = 0.02;
+      borderRing.receiveShadow = true;
+      groundGroup.add(borderRing);
+
+      // 中央櫻花噴水時計廣場
+      const plazaBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(11.5, 11.8, 0.16, 36),
+        getToonMaterial(0xfef9c3)
+      );
+      plazaBase.position.y = 0.08;
+      plazaBase.receiveShadow = true;
+      groundGroup.add(plazaBase);
+      clickableGroundMeshes.push(plazaBase);
+
+      const plazaInner = new THREE.Mesh(
+        new THREE.RingGeometry(4.2, 10.8, 36),
+        getToonMaterial(0xfde68a)
+      );
+      plazaInner.rotation.x = -Math.PI / 2;
+      plazaInner.position.y = 0.17;
+      plazaInner.receiveShadow = true;
+      groundGroup.add(plazaInner);
+
+      // 廣場中央圓形水池與噴泉雕塑
+      const poolRim = createOutlinedCylinder(3.4, 3.6, 0.55, 24, 0xf8fafc, 0.06);
+      poolRim.position.y = 0.35;
+      groundGroup.add(poolRim);
+
+      const poolWater = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.15, 3.15, 0.48, 24),
+        getToonMaterial(0x38bdf8)
+      );
+      poolWater.position.y = 0.38;
+      groundGroup.add(poolWater);
+
+      const fountainPillar = createOutlinedCylinder(0.45, 0.75, 2.2, 12, 0xe2e8f0, 0.06);
+      fountainPillar.position.y = 1.2;
+      groundGroup.add(fountainPillar);
+
+      const fountainTop = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.65, 0),
+        getToonMaterial(0x7dd3fc, 0x38bdf8, 0.35)
+      );
+      fountainTop.position.y = 2.75;
+      addOutline(fountainTop, 0.05);
+      groundGroup.add(fountainTop);
+
+      // 環狀林蔭大道
+      const ringRoad = new THREE.Mesh(
+        new THREE.RingGeometry(19.5, 23.2, 48),
+        getToonMaterial(0xe2e8f0)
+      );
+      ringRoad.rotation.x = -Math.PI / 2;
+      ringRoad.position.y = 0.04;
+      ringRoad.receiveShadow = true;
+      groundGroup.add(ringRoad);
+      clickableGroundMeshes.push(ringRoad);
+
+      // 8 條放射狀石板步道（連接中央廣場與外圍系館）
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const path = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.0, 32),
+          getToonMaterial(0xf1f5f9)
+        );
+        path.rotation.x = -Math.PI / 2;
+        path.rotation.z = -angle;
+        path.position.set(Math.cos(angle) * 24, 0.05, Math.sin(angle) * 24);
+        path.receiveShadow = true;
+        groundGroup.add(path);
+        clickableGroundMeshes.push(path);
+
+        // 斑馬線白條裝飾
+        for (let s = -1; s <= 1; s++) {
+          const stripe = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.45, 2.2),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          stripe.rotation.x = -Math.PI / 2;
+          stripe.rotation.z = -angle;
+          const dist = 18.2;
+          stripe.position.set(
+            Math.cos(angle) * dist - Math.sin(angle) * (s * 0.75),
+            0.065,
+            Math.sin(angle) * dist + Math.cos(angle) * (s * 0.75)
+          );
+          groundGroup.add(stripe);
+        }
+      }
+
+      scene.add(groundGroup);
+    }
+    buildCampusGround();
+
+    // 繪製日系櫻花樹與常綠喬木
+    function createAnimeTree(x, z, isSakura = true, scale = 1.0) {
+      const tree = new THREE.Group();
+      const trunk = createOutlinedCylinder(0.22 * scale, 0.38 * scale, 2.4 * scale, 8, 0x78350f, 0.05);
+      trunk.position.y = 1.2 * scale;
+      tree.add(trunk);
+
+      const foliageColor = isSakura ? 0xf9a8d4 : 0x4ade80;
+      const highlightColor = isSakura ? 0xfce7f3 : 0x86efac;
+
+      const crownOffsets = [
+        [0, 3.1, 0, 1.55],
+        [-0.85, 2.65, 0.55, 1.15],
+        [0.85, 2.7, -0.45, 1.1],
+        [0.15, 3.85, 0.15, 1.05]
+      ];
+
+      crownOffsets.forEach(([ox, oy, oz, r], idx) => {
+        const puff = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(r * scale, 1),
+          getToonMaterial(idx === 3 ? highlightColor : foliageColor)
+        );
+        puff.position.set(ox * scale, oy * scale, oz * scale);
+        puff.castShadow = true;
+        puff.receiveShadow = true;
+        addOutline(puff, 0.06);
+        tree.add(puff);
+      });
+
+      tree.position.set(x, 0, z);
+      scene.add(tree);
+      return tree;
+    }
+
+    // 路燈與木頭長椅
+    function createCampusProps() {
+      // 櫻花樹與綠樹沿廣場與外圈分布
+      const treeCoords = [
+        [-9.5, -9.5, true, 1.05],
+        [9.5, -9.5, true, 1.1],
+        [-9.5, 9.5, true, 1.0],
+        [9.5, 9.5, true, 1.08],
+        [-15.5, 0, false, 1.15],
+        [15.5, 0, false, 1.15],
+        [0, -15.5, true, 1.05],
+        [0, 15.5, false, 1.1],
+        [-36, -16, false, 1.25],
+        [36, -15, true, 1.2],
+        [-35, 18, true, 1.2],
+        [35, 19, false, 1.25],
+        [-18, -37, true, 1.15],
+        [18, -37, false, 1.2],
+        [-17, 37, false, 1.2],
+        [17, 37, true, 1.15]
+      ];
+      treeCoords.forEach(([x, z, isSakura, s]) => createAnimeTree(x, z, isSakura, s));
+
+      // 路燈與長椅
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const r = 13.2;
+        const lx = Math.cos(angle) * r;
+        const lz = Math.sin(angle) * r;
+
+        // 路燈
+        const lamp = new THREE.Group();
+        const pole = createOutlinedCylinder(0.08, 0.12, 3.4, 8, 0x334155, 0.03);
+        pole.position.y = 1.7;
+        lamp.add(pole);
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 12, 12),
+          getToonMaterial(0xfef08a, 0xfacc15, 0.6)
+        );
+        bulb.position.y = 3.5;
+        addOutline(bulb, 0.03);
+        lamp.add(bulb);
+        lamp.position.set(lx, 0, lz);
+        scene.add(lamp);
+
+        // 雙數位置加設校園長椅
+        if (i % 2 === 0) {
+          const bench = new THREE.Group();
+          const seat = createOutlinedBox(1.8, 0.14, 0.65, 0xd97706, 0.03);
+          seat.position.y = 0.55;
+          bench.add(seat);
+          const back = createOutlinedBox(1.8, 0.55, 0.12, 0xb45309, 0.03);
+          back.position.set(0, 0.88, -0.26);
+          bench.add(back);
+          const leg1 = createOutlinedBox(0.14, 0.55, 0.6, 0x334155, 0.02);
+          leg1.position.set(-0.72, 0.27, 0);
+          bench.add(leg1);
+          const leg2 = leg1.clone();
+          leg2.position.x = 0.72;
+          bench.add(leg2);
+
+          bench.position.set(Math.cos(angle) * 10.2, 0, Math.sin(angle) * 10.2);
+          bench.rotation.y = -angle - Math.PI / 2;
+          scene.add(bench);
+        }
+      }
+    }
+    createCampusProps();
+
+    /**
+     * ============================================================================
+     * 5. 獨立現代日系校園建築生成器 (每門課 1:1 對應一座獨立系館)
+     * ============================================================================
+     */
+    const buildingObjects = new Map(); // courseId -> { group, entrancePos, labelAnchor, tagEl, course }
+    const interactiveMeshes = [];
+
+    function buildSingleCourseBuilding(course, index, total) {
+      const group = new THREE.Group();
+      const angle = (index / total) * Math.PI * 2 - Math.PI * 0.65;
+      const radius = 29.5;
+      const bx = Math.cos(angle) * radius;
+      const bz = Math.sin(angle) * radius;
+
+      // 建築石材基座平台
+      const basePlinth = createOutlinedBox(9.2, 0.45, 8.2, 0xe2e8f0, 0.07);
+      basePlinth.position.y = 0.22;
+      group.add(basePlinth);
+
+      // 入口迎賓地毯與門廊雨遮
+      const carpet = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.08, 2.2),
+        getToonMaterial(course.accentHex)
+      );
+      carpet.position.set(0, 0.46, 3.6);
+      group.add(carpet);
+
+      const archType = course.archType || ['business', 'science', 'tech', 'library', 'studio', 'clocktower'][index % 6];
+      let roofHeight = 7.5;
+
+      if (archType === 'business') {
+        // 1. 商管創新館：現代暖陶磚與大片落地玻璃帷幕 + 屋頂花園露台
+        const mainBody = createOutlinedBox(7.8, 6.2, 6.2, 0xfff7ed, 0.09);
+        mainBody.position.y = 3.5;
+        group.add(mainBody);
+
+        const glassFacade = createOutlinedBox(5.4, 4.8, 6.45, 0x7dd3fc, 0.05);
+        glassFacade.position.set(0, 3.6, 0.05);
+        group.add(glassFacade);
+
+        const terracottaWing = createOutlinedBox(2.4, 7.2, 5.6, 0xea580c, 0.08);
+        terracottaWing.position.set(-2.9, 4.0, -0.2);
+        group.add(terracottaWing);
+
+        const canopy = createOutlinedBox(3.4, 0.35, 1.8, 0xf97316, 0.06);
+        canopy.position.set(0.6, 2.4, 3.5);
+        group.add(canopy);
+
+        const roofDeck = createOutlinedBox(7.4, 0.4, 5.8, 0xfed7aa, 0.06);
+        roofDeck.position.y = 6.8;
+        group.add(roofDeck);
+        roofHeight = 8.4;
+
+      } else if (archType === 'science') {
+        // 2. 數理思源樓：純白與鈷藍幾何量體 + 屋頂天文觀測圓頂
+        const mainBody = createOutlinedBox(8.0, 5.8, 6.4, 0xf8fafc, 0.09);
+        mainBody.position.y = 3.3;
+        group.add(mainBody);
+
+        const blueBand = createOutlinedBox(8.25, 1.1, 6.65, 0x2563eb, 0.06);
+        blueBand.position.y = 4.6;
+        group.add(blueBand);
+
+        // 幾何垂直遮陽板
+        for (let lx = -2.8; lx <= 2.8; lx += 1.4) {
+          const fin = createOutlinedBox(0.24, 4.6, 0.55, 0x3b82f6, 0.04);
+          fin.position.set(lx, 3.2, 3.25);
+          group.add(fin);
         }
 
-        function saveToLocalStorage() {
-            localStorage.setItem('go_registrations_2026', JSON.stringify(registrations));
+        // 屋頂天文圓頂
+        const domeBase = createOutlinedCylinder(1.8, 2.0, 1.4, 16, 0xe2e8f0, 0.07);
+        domeBase.position.set(1.5, 6.8, -0.3);
+        group.add(domeBase);
+
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(1.8, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+          getToonMaterial(0x38bdf8)
+        );
+        dome.position.set(1.5, 7.4, -0.3);
+        dome.castShadow = true;
+        addOutline(dome, 0.07);
+        group.add(dome);
+        roofHeight = 9.8;
+
+      } else if (archType === 'tech') {
+        // 3. 資訊工程館：冷冽銀灰科技實驗樓 + 霓虹青光飾條 + 屋頂通訊天線陣列
+        const mainBody = createOutlinedBox(8.2, 6.4, 6.2, 0xe2e8f0, 0.09);
+        mainBody.position.y = 3.6;
+        group.add(mainBody);
+
+        const darkCore = createOutlinedBox(4.8, 6.8, 6.5, 0x1e293b, 0.07);
+        darkCore.position.set(0.8, 3.8, 0);
+        group.add(darkCore);
+
+        // 青色發光科技燈帶
+        const cyanStripe1 = new THREE.Mesh(
+          new THREE.BoxGeometry(4.95, 0.25, 6.65),
+          getToonMaterial(0x22d3ee, 0x06b6d4, 0.65)
+        );
+        cyanStripe1.position.set(0.8, 2.6, 0);
+        group.add(cyanStripe1);
+
+        const cyanStripe2 = cyanStripe1.clone();
+        cyanStripe2.position.y = 5.2;
+        group.add(cyanStripe2);
+
+        // 屋頂通訊塔
+        const mast = createOutlinedCylinder(0.12, 0.22, 3.2, 8, 0x64748b, 0.04);
+        mast.position.set(-2.2, 8.2, -0.6);
+        group.add(mast);
+
+        const beacon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 10, 10),
+          getToonMaterial(0x22d3ee, 0x22d3ee, 0.8)
+        );
+        beacon.position.set(-2.2, 9.9, -0.6);
+        group.add(beacon);
+        roofHeight = 10.2;
+
+      } else if (archType === 'library') {
+        // 4. 圖資數位中心：溫潤木格柵與退縮式三層階梯閱讀露台
+        const tier1 = createOutlinedBox(8.4, 2.6, 6.8, 0xfefce8, 0.08);
+        tier1.position.y = 1.7;
+        group.add(tier1);
+
+        const tier2 = createOutlinedBox(7.2, 2.4, 5.8, 0xfef3c7, 0.08);
+        tier2.position.set(0, 4.1, -0.3);
+        group.add(tier2);
+
+        const tier3 = createOutlinedBox(5.6, 2.0, 4.6, 0xd1fae5, 0.07);
+        tier3.position.set(0, 6.2, -0.6);
+        group.add(tier3);
+
+        // 溫潤木質格柵外牆
+        for (let wx = -2.4; wx <= 2.4; wx += 0.8) {
+          const louver = createOutlinedBox(0.18, 2.2, 0.35, 0xb45309, 0.03);
+          louver.position.set(wx, 4.1, 2.7);
+          group.add(louver);
+        }
+        roofHeight = 8.2;
+
+      } else if (archType === 'studio') {
+        // 5. 藝術設計工坊：不對稱斜屋頂天窗畫室 + 珊瑚粉外牆 + 戶外幾何雕塑
+        const mainBody = createOutlinedBox(7.6, 5.4, 6.2, 0xfff1f2, 0.09);
+        mainBody.position.y = 3.1;
+        group.add(mainBody);
+
+        // 鋸齒狀斜屋頂天窗
+        for (let s = -1; s <= 1; s++) {
+          const sawRoof = createOutlinedBox(2.3, 1.5, 5.8, 0xfb7185, 0.07);
+          sawRoof.position.set(s * 2.35, 6.1, 0);
+          sawRoof.rotation.z = 0.28;
+          group.add(sawRoof);
         }
 
-        // 1. 棋力與組別自動相符連動邏輯
-        function autoMatchGroup() {
-            const rankSelect = document.getElementById('reg-rank');
-            const groupSelect = document.getElementById('reg-group');
-            const selectedRank = rankSelect.value;
+        // 戶外藝術雕塑
+        const artTorus = new THREE.Mesh(
+          new THREE.TorusKnotGeometry(0.65, 0.2, 36, 8),
+          getToonMaterial(0xf43f5e)
+        );
+        artTorus.position.set(-3.4, 1.5, 3.2);
+        artTorus.castShadow = true;
+        addOutline(artTorus, 0.05);
+        group.add(artTorus);
+        roofHeight = 8.2;
 
-            if (!selectedRank) {
-                groupSelect.value = "";
-                return;
-            }
+      } else {
+        // 6. 綜合講堂鐘樓館：經典學院派現代大講堂 + 歐日融合尖頂鐘樓
+        const hall = createOutlinedBox(8.2, 5.6, 6.4, 0xf5f3ff, 0.09);
+        hall.position.y = 3.2;
+        group.add(hall);
 
-            // 對應規則字典
-            const map = {
-                "7段": "六段/七段組",
-                "6段": "六段/七段組",
-                "5段": "四段/五段組",
-                "4段": "四段/五段組",
-                "3段": "初段~三段組",
-                "2段": "初段~三段組",
-                "1段(初段)": "初段~三段組",
-                "1~3級": "甲組 (1~3級)",
-                "4~6級": "乙組 (4~6級)",
-                "7~10級": "丙組 (7~10級)",
-                "11~15級": "丁組 (11~15級)",
-                "16~20級": "戊組 (16~20級)",
-                "21~30級(入門)": "己/庚組 (入門組)",
-                "無級位/幼兒": "幼兒組"
-            };
+        const roof = createOutlinedBox(8.6, 0.7, 6.8, 0x6d28d9, 0.07);
+        roof.position.y = 6.2;
+        group.add(roof);
 
-            if (map[selectedRank]) {
-                groupSelect.value = map[selectedRank];
-            }
+        // 鐘樓高塔
+        const tower = createOutlinedBox(2.5, 9.2, 2.5, 0xede9fe, 0.08);
+        tower.position.set(2.9, 5.0, 1.6);
+        group.add(tower);
+
+        // 鐘面
+        const clockDial = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.85, 0.85, 0.2, 20),
+          getToonMaterial(0xffffff)
+        );
+        clockDial.rotation.x = Math.PI / 2;
+        clockDial.position.set(2.9, 8.2, 2.9);
+        addOutline(clockDial, 0.04);
+        group.add(clockDial);
+
+        const spire = new THREE.Mesh(
+          new THREE.ConeGeometry(1.9, 2.6, 4),
+          getToonMaterial(0x7c3aed)
+        );
+        spire.rotation.y = Math.PI / 4;
+        spire.position.set(2.9, 10.8, 1.6);
+        spire.castShadow = true;
+        addOutline(spire, 0.07);
+        group.add(spire);
+        roofHeight = 12.2;
+      }
+
+      // 建築正面大門
+      const door = createOutlinedBox(1.8, 2.2, 0.35, 0x334155, 0.05);
+      door.position.set(0, 1.5, 3.12);
+      group.add(door);
+
+      // 定位並朝向中央廣場
+      group.position.set(bx, 0, bz);
+      group.lookAt(0, 0, 0);
+      group.userData = { courseId: course.id };
+
+      // 記錄所有子網格以供 Raycaster 點擊偵測
+      group.traverse((child) => {
+        if (child.isMesh && !child.userData.isOutline) {
+          child.userData.courseId = course.id;
+          interactiveMeshes.push(child);
         }
+      });
 
-        // 2. 主辦後台密碼鎖機制
-        function openAdminAuthModal() {
-            if (isAdminLoggedIn) {
-                switchTab('admin');
-            } else {
-                document.getElementById('admin-pass-input').value = '';
-                document.getElementById('admin-auth-error').classList.add('hidden');
-                document.getElementById('admin-auth-modal').classList.remove('hidden');
-            }
+      scene.add(group);
+
+      // 計算建築門口在世界座標的位置（供主角移動前往）
+      const entranceLocal = new THREE.Vector3(0, 0, 5.4);
+      const entranceWorld = entranceLocal.applyMatrix4(group.matrixWorld);
+
+      // 建立 HTML 漂浮建築/課程標籤
+      const tagEl = document.createElement('div');
+      tagEl.className = 'building-tag';
+      tagEl.innerHTML = `
+        <div class="tag-card bg-white/92 backdrop-blur-md border-2 border-white shadow-xl shadow-slate-900/15 rounded-2xl px-3 py-1.5 flex items-center gap-2 min-w-[140px]">
+          <span class="w-2.5 h-8 rounded-full shrink-0" style="background:${course.accentHex}"></span>
+          <div class="text-left leading-tight">
+            <div class="flex items-center gap-1">
+              <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">${course.day}</span>
+              <span class="text-[10px] font-bold text-slate-400">${course.buildingName}</span>
+            </div>
+            <div class="text-xs font-black text-slate-800 mt-0.5 whitespace-nowrap">${course.title}</div>
+          </div>
+        </div>
+      `;
+      tagEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectCourseAndWalk(course.id);
+      });
+      labelsLayer.appendChild(tagEl);
+
+      buildingObjects.set(course.id, {
+        group,
+        entrancePos: entranceWorld,
+        roofHeight,
+        tagEl,
+        course
+      });
+    }
+
+    function rebuildAllCourseBuildings() {
+      // 清除舊建築與舊標籤
+      buildingObjects.forEach((obj) => {
+        scene.remove(obj.group);
+        if (obj.tagEl && obj.tagEl.parentNode) {
+          obj.tagEl.parentNode.removeChild(obj.tagEl);
         }
+      });
+      buildingObjects.clear();
+      interactiveMeshes.length = 0;
 
-        function closeAdminAuthModal() {
-            document.getElementById('admin-auth-modal').classList.add('hidden');
+      coursesData.forEach((course, idx) => {
+        buildSingleCourseBuilding(course, idx, coursesData.length);
+      });
+      applyDayFilterVisuals();
+    }
+
+    /**
+     * ============================================================================
+     * 6. 個人主角「自己」與 10 位校園師生 NPC 角色系統
+     * ============================================================================
+     */
+    function createAnimeCharacter({ blazerColor, skirtOrPantsColor, hairColor, skinColor = 0xffedd5, hasBag = false, isProfessor = false }) {
+      const root = new THREE.Group();
+
+      // 身體（西裝外套）
+      const torso = createOutlinedBox(0.72, 0.88, 0.44, blazerColor, 0.04);
+      torso.position.y = 1.15;
+      root.add(torso);
+
+      // 領帶或領結點綴
+      const tie = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.42, 0.08),
+        getToonMaterial(isProfessor ? 0xd97706 : 0xe11d48)
+      );
+      tie.position.set(0, 1.25, 0.24);
+      root.add(tie);
+
+      // 頭部
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 16, 16),
+        getToonMaterial(skinColor)
+      );
+      head.position.y = 1.98;
+      head.castShadow = true;
+      addOutline(head, 0.045);
+      root.add(head);
+
+      // 動漫頭髮蓋層
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        getToonMaterial(hairColor)
+      );
+      hairCap.position.set(0, 2.04, -0.03);
+      hairCap.rotation.x = -0.15;
+      addOutline(hairCap, 0.04);
+      root.add(hairCap);
+
+      // 可愛豆豆眼
+      const eyeGeo = new THREE.SphereGeometry(0.045, 8, 8);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.14, 1.95, 0.39);
+      const rightEye = leftEye.clone();
+      rightEye.position.x = 0.14;
+      root.add(leftEye, rightEye);
+
+      // 左手臂（樞軸在肩膀）
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.48, 1.5, 0);
+      const leftArm = createOutlinedBox(0.22, 0.68, 0.22, blazerColor, 0.035);
+      leftArm.position.y = -0.28;
+      leftArmPivot.add(leftArm);
+      root.add(leftArmPivot);
+
+      // 右手臂（樞軸在肩膀）
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.48, 1.5, 0);
+      const rightArm = createOutlinedBox(0.22, 0.68, 0.22, blazerColor, 0.035);
+      rightArm.position.y = -0.28;
+      rightArmPivot.add(rightArm);
+      root.add(rightArmPivot);
+
+      // 左腿
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.18, 0.72, 0);
+      const leftLeg = createOutlinedBox(0.24, 0.7, 0.26, skirtOrPantsColor, 0.035);
+      leftLeg.position.y = -0.34;
+      leftLegPivot.add(leftLeg);
+      root.add(leftLegPivot);
+
+      // 右腿
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.18, 0.72, 0);
+      const rightLeg = createOutlinedBox(0.24, 0.7, 0.26, skirtOrPantsColor, 0.035);
+      rightLeg.position.y = -0.34;
+      rightLegPivot.add(rightLeg);
+      root.add(rightLegPivot);
+
+      // 學生側背包
+      if (hasBag) {
+        const bag = createOutlinedBox(0.22, 0.45, 0.55, 0x92400e, 0.03);
+        bag.position.set(0.46, 0.85, -0.05);
+        root.add(bag);
+      }
+
+      return {
+        root,
+        leftArmPivot,
+        rightArmPivot,
+        leftLegPivot,
+        rightLegPivot
+      };
+    }
+
+    // 建立個人主角「自己」
+    const playerRig = createAnimeCharacter({
+      blazerColor: 0x1e3a8a,
+      skirtOrPantsColor: 0x334155,
+      hairColor: 0x1e293b,
+      hasBag: true
+    });
+    const playerGroup = playerRig.root;
+    playerGroup.position.set(0, 0, 6.2);
+    scene.add(playerGroup);
+
+    // 主角腳底發光定位環
+    const playerRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.84, 28),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide })
+    );
+    playerRing.rotation.x = -Math.PI / 2;
+    playerRing.position.y = 0.09;
+    playerGroup.add(playerRing);
+
+    // 主角頭頂漂浮「自己」標籤
+    const playerTagEl = document.createElement('div');
+    playerTagEl.className = 'avatar-tag';
+    playerTagEl.innerHTML = `
+      <div class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[11px] font-black shadow-md border border-white flex items-center gap-1 whitespace-nowrap">
+        <span>自己</span>
+      </div>
+    `;
+    labelsLayer.appendChild(playerTagEl);
+
+    // 主角移動與動作狀態
+    const playerState = {
+      targetPos: new THREE.Vector3(0, 0, 6.2),
+      moving: false,
+      isRunning: false,
+      walkCycle: 0,
+      emoteType: null, // 'wave' | 'cheer'
+      emoteTimer: 0,
+      destinationLabel: '中央櫻花廣場'
+    };
+
+    // 腳步光點粒子陣列
+    const stepParticles = [];
+    const stepGeo = new THREE.SphereGeometry(0.14, 8, 8);
+    function spawnStepParticle(pos, colorHex = 0xfbbf24) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
+      const mesh = new THREE.Mesh(stepGeo, mat);
+      mesh.position.set(pos.x + (Math.random() - 0.5) * 0.4, 0.25, pos.z + (Math.random() - 0.5) * 0.4);
+      scene.add(mesh);
+      stepParticles.push({
+        mesh,
+        vy: 0.8 + Math.random() * 0.8,
+        life: 0.65
+      });
+    }
+
+    function triggerPlayerEmote(type) {
+      playerState.emoteType = type;
+      playerState.emoteTimer = 1.4;
+      if (type === 'cheer') {
+        for (let i = 0; i < 12; i++) {
+          spawnStepParticle(playerGroup.position, i % 2 === 0 ? 0xf472b6 : 0xfacc15);
         }
+      }
+    }
 
-        function verifyAdminPassword() {
-            const pass = document.getElementById('admin-pass-input').value;
-            // 預設密碼：go2026admin
-            if (pass === 'go2026admin') {
-                isAdminLoggedIn = true;
-                closeAdminAuthModal();
-                switchTab('admin');
-            } else {
-                document.getElementById('admin-auth-error').classList.remove('hidden');
-            }
-        }
+    function movePlayerTo(x, z, labelText = '校園步道') {
+      // 嚴格限制座標在校園範圍內
+      const v = new THREE.Vector2(x, z);
+      if (v.length() > CAMPUS_RADIUS - 2) {
+        v.setLength(CAMPUS_RADIUS - 2);
+      }
+      // 避開正中央噴水池半徑 4.1 內
+      if (v.length() < 4.2) {
+        v.setLength(4.4);
+      }
+      playerState.targetPos.set(v.x, 0, v.y);
+      playerState.moving = true;
+      playerState.destinationLabel = labelText;
+      document.getElementById('avatar-status-text').textContent = `前往：${labelText}`;
+    }
 
-        function lockAdmin() {
-            isAdminLoggedIn = false;
-            switchTab('info');
-            alert('您已安全登出主辦單位後台。');
-        }
+    // 建立 10 位校園漫步師生 NPC
+    const npcList = [];
+    const npcInteractiveMeshes = [];
+    const NPC_PRESETS = [
+      { name: '學姊 · 小葵', blazer: 0x0284c7, pants: 0x1e293b, hair: 0x7c2d12, quote: '週四下午的 3D 視覺設計工坊超好玩，記得帶滑鼠！', r: 14.5, angle: 0.3 },
+      { name: '林教授', blazer: 0x475569, pants: 0x1e293b, hair: 0x94a3b8, isProf: true, quote: '零售管理最重要的是觀察顧客在賣場裡的每一個小動作喔。', r: 21.2, angle: 1.1 },
+      { name: '資工系 · 阿哲', blazer: 0x0f766e, pants: 0x334155, hair: 0x0f172a, quote: '動態網頁的 API 串接我剛寫完，等下一起去咖啡廳討論嗎？', r: 16.0, angle: 2.0 },
+      { name: '設計系 · 晴晴', blazer: 0xe11d48, pants: 0x475569, hair: 0xd97706, quote: '櫻花飄落的時候，從鐘樓館二樓拍過去的角度最美了！', r: 13.0, angle: 2.8 },
+      { name: '陳教授', blazer: 0x1d4ed8, pants: 0x1e293b, hair: 0x334155, isProf: true, quote: '機率與統計其實就是用數學語言描述生活中的不確定性。', r: 21.5, angle: 3.6 },
+      { name: '商管系 · 宇軒', blazer: 0xd97706, pants: 0x1e293b, hair: 0x451a03, quote: '這學期我選了 16 學分，每堂課都在不同系館，剛好當作健走！', r: 17.5, angle: 4.3 },
+      { name: '圖資志工 · 小夏', blazer: 0x059669, pants: 0x334155, hair: 0x78350f, quote: '圖資數位中心 D401 的資料庫實作教室冷氣超涼快～', r: 20.8, angle: 5.0 },
+      { name: '社團幹部 · 凱文', blazer: 0x4f46e5, pants: 0x1e293b, hair: 0x1e1b4b, quote: '週五 Demo Day 我們組要做校園 3D 導覽系統，歡迎來參觀！', r: 15.2, angle: 5.7 },
+      { name: '交換生 · Hana', blazer: 0xdb2777, pants: 0x334155, hair: 0xb45309, quote: '這座校園的建築設計跟日本動畫裡的場景一模一樣呢！', r: 18.8, angle: 0.75 },
+      { name: '助教 · 思翰', blazer: 0x334155, pants: 0x0f172a, hair: 0x1e293b, isProf: true, quote: '課綱抽屜裡可以直接勾選每週進度，還會自動幫你存檔喔！', r: 12.2, angle: 3.95 }
+    ];
 
-        // 頁籤切換
-        function switchTab(tabName) {
-            document.getElementById('tab-info').classList.add('hidden');
-            document.getElementById('tab-register').classList.add('hidden');
-            document.getElementById('tab-admin').classList.add('hidden');
+    let activeNpcBubble = null;
 
-            const btnBase = "px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-gray-800 text-gray-300";
-            const btnActive = "px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 bg-go-wood text-white shadow";
+    function createCampusNPCs() {
+      NPC_PRESETS.forEach((preset, idx) => {
+        const rig = createAnimeCharacter({
+          blazerColor: preset.blazer,
+          skirtOrPantsColor: preset.pants,
+          hairColor: preset.hair,
+          hasBag: !preset.isProf,
+          isProfessor: !!preset.isProf
+        });
+        const npcGroup = rig.root;
+        const startX = Math.cos(preset.angle) * preset.r;
+        const startZ = Math.sin(preset.angle) * preset.r;
+        npcGroup.position.set(startX, 0, startZ);
+        npcGroup.userData = { npcIndex: idx };
 
-            document.getElementById('nav-info-btn').className = btnBase;
-            document.getElementById('nav-reg-btn').className = btnBase;
-            document.getElementById('nav-admin-btn').className = btnBase + " border border-gray-700";
+        npcGroup.traverse((child) => {
+          if (child.isMesh && !child.userData.isOutline) {
+            child.userData.npcIndex = idx;
+            npcInteractiveMeshes.push(child);
+          }
+        });
 
-            if (tabName === 'info') {
-                document.getElementById('tab-info').classList.remove('hidden');
-                document.getElementById('nav-info-btn').className = btnActive;
-            } else if (tabName === 'register') {
-                document.getElementById('tab-register').classList.remove('hidden');
-                document.getElementById('nav-reg-btn').className = btnActive;
-            } else if (tabName === 'admin') {
-                if (!isAdminLoggedIn) {
-                    openAdminAuthModal();
-                    return;
-                }
-                document.getElementById('tab-admin').classList.remove('hidden');
-                document.getElementById('nav-admin-btn').className = btnActive;
-                renderAdminTable();
-            }
+        scene.add(npcGroup);
+        npcList.push({
+          rig,
+          group: npcGroup,
+          preset,
+          orbitRadius: preset.r,
+          orbitAngle: preset.angle,
+          orbitSpeed: (idx % 2 === 0 ? 1 : -1) * (0.09 + (idx % 3) * 0.025),
+          pauseTimer: 0,
+          walkCycle: idx * 1.2
+        });
+      });
+    }
+    createCampusNPCs();
 
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
+    function showNpcSpeechBubble(npcIndex) {
+      const npc = npcList[npcIndex];
+      if (!npc) return;
 
-        // 多步驟控制
-        function changeStep(delta) {
-            if (delta === 1 && !validateStep(currentStep)) return;
-            currentStep += delta;
-            if (currentStep < 1) currentStep = 1;
-            if (currentStep > 3) currentStep = 3;
-            updateStepUI();
-        }
+      // 讓該 NPC 停下並轉向主角「自己」
+      npc.pauseTimer = 4.5;
+      npc.group.lookAt(playerGroup.position.x, 0, playerGroup.position.z);
 
-        function validateStep(step) {
-            let valid = true;
-            let fields = [];
-            if (step === 1) fields = ['reg-name', 'reg-gender', 'reg-dob', 'reg-idcard', 'reg-phone', 'reg-email'];
-            else if (step === 2) fields = ['reg-rank'];
+      if (activeNpcBubble && activeNpcBubble.el.parentNode) {
+        activeNpcBubble.el.parentNode.removeChild(activeNpcBubble.el);
+      }
 
-            for (let id of fields) {
-                const el = document.getElementById(id);
-                if (!el.value || el.value.trim() === '') {
-                    el.classList.add('border-red-500', 'bg-red-50');
-                    valid = false;
-                } else {
-                    el.classList.remove('border-red-500', 'bg-red-50');
-                }
-            }
+      const el = document.createElement('div');
+      el.className = 'npc-bubble';
+      el.innerHTML = `
+        <div class="bg-white/95 backdrop-blur-md border-2 border-sky-400 shadow-xl rounded-2xl px-3.5 py-2 max-w-[230px] text-left">
+          <div class="text-[11px] font-black text-sky-600 mb-0.5">${npc.preset.name}</div>
+          <div class="text-xs font-medium text-slate-700 leading-snug">${npc.preset.quote}</div>
+        </div>
+      `;
+      labelsLayer.appendChild(el);
+      activeNpcBubble = {
+        npc,
+        el,
+        timer: 4.5
+      };
+      triggerPlayerEmote('wave');
+    }
 
-            if (!valid) alert('請完整填寫所有標註為紅星 (*) 的必填欄位！');
-            return valid;
-        }
+    /**
+     * ============================================================================
+     * 7. 課綱瀏覽抽屜、週間課表與自訂課程 UI 邏輯
+     * ============================================================================
+     */
+    const syllabusDrawer = document.getElementById('syllabus-drawer');
 
-        function updateStepUI() {
-            document.getElementById('form-step-1').classList.toggle('hidden', currentStep !== 1);
-            document.getElementById('form-step-2').classList.toggle('hidden', currentStep !== 2);
-            document.getElementById('form-step-3').classList.toggle('hidden', currentStep !== 3);
+    function focusCameraOnBuilding(buildingObj) {
+      const bPos = buildingObj.group.position.clone();
+      // 從建築前方偏斜上方取景
+      const dirToCenter = new THREE.Vector3(-bPos.x, 0, -bPos.z).normalize();
+      const sideVec = new THREE.Vector3(-dirToCenter.z, 0, dirToCenter.x);
+      const camOffset = dirToCenter.clone().multiplyScalar(17).add(sideVec.multiplyScalar(7));
+      cameraTransition.targetLookAt.set(bPos.x, 3.2, bPos.z);
+      cameraTransition.targetCamPos.set(bPos.x + camOffset.x, 14.5, bPos.z + camOffset.z);
+      cameraTransition.active = true;
+    }
 
-            document.getElementById('btn-prev').classList.toggle('hidden', currentStep === 1);
-            document.getElementById('btn-next').classList.toggle('hidden', currentStep === 3);
-            document.getElementById('btn-submit').classList.toggle('hidden', currentStep !== 3);
+    function selectCourseAndWalk(courseId) {
+      const buildingObj = buildingObjects.get(courseId);
+      if (!buildingObj) return;
 
-            const progressBar = document.getElementById('step-progress-bar');
-            if (currentStep === 1) progressBar.style.width = '0%';
-            else if (currentStep === 2) progressBar.style.width = '50%';
-            else if (currentStep === 3) progressBar.style.width = '100%';
+      selectedCourseId = courseId;
+      const course = buildingObj.course;
 
-            for (let i = 1; i <= 3; i++) {
-                const dot = document.getElementById(`step-dot-${i}`);
-                if (i <= currentStep) dot.className = "w-10 h-10 rounded-full bg-go-wood text-white font-bold flex items-center justify-center border-2 border-go-wood shadow";
-                else dot.className = "w-10 h-10 rounded-full bg-gray-800 text-gray-400 font-bold flex items-center justify-center border-2 border-gray-600";
-            }
-        }
+      // 移動主角「自己」前往該系館門口
+      movePlayerTo(buildingObj.entrancePos.x, buildingObj.entrancePos.z, `${course.buildingName} (${course.title})`);
 
-        function handleFormSubmit(e) {
-            e.preventDefault();
+      // 平滑聚焦攝影機
+      focusCameraOnBuilding(buildingObj);
 
-            const emergencyName = document.getElementById('reg-emergency-name').value;
-            const emergencyPhone = document.getElementById('reg-emergency-phone').value;
-            const termsChecked = document.getElementById('reg-terms').checked;
+      // 更新標籤高亮
+      buildingObjects.forEach((obj, id) => {
+        obj.tagEl.classList.toggle('active', id === courseId);
+      });
 
-            if (!emergencyName || !emergencyPhone || !termsChecked) {
-                alert('請填寫緊急聯絡人資訊並勾選同意參賽條款！');
-                return;
-            }
+      // 開啟並渲染課綱抽屜
+      renderSyllabusDrawer(course);
+      syllabusDrawer.classList.remove('translate-x-full');
+    }
 
-            const newId = `GO2026${Math.floor(100 + Math.random() * 900)}`;
-            const now = new Date();
-            const timeString = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    function renderSyllabusDrawer(course) {
+      const banner = document.getElementById('drawer-banner');
+      banner.className = `relative px-5 pt-5 pb-4 bg-gradient-to-br ${course.bannerGradient || 'from-sky-600 to-indigo-700'} text-white shrink-0`;
 
-            const newRecord = {
-                id: newId,
-                name: document.getElementById('reg-name').value.trim(),
-                gender: document.getElementById('reg-gender').value,
-                dob: document.getElementById('reg-dob').value,
-                idcard: document.getElementById('reg-idcard').value.trim(),
-                phone: document.getElementById('reg-phone').value.trim(),
-                email: document.getElementById('reg-email').value.trim(),
-                rank: document.getElementById('reg-rank').value,
-                group: document.getElementById('reg-group').value,
-                club: document.getElementById('reg-club').value.trim() || '無',
-                notes: document.getElementById('reg-notes').value.trim() || '無',
-                emergencyName: emergencyName.trim(),
-                emergencyPhone: emergencyPhone.trim(),
-                time: timeString
-            };
+      document.getElementById('drawer-day-badge').textContent = `${course.day} ${course.time}`;
+      document.getElementById('drawer-credits-badge').textContent = `${course.credits} 學分`;
+      document.getElementById('drawer-room-badge').textContent = `${course.buildingName} ${course.room}`;
+      document.getElementById('drawer-title').textContent = course.title;
+      document.getElementById('drawer-instructor').textContent = `授課教師：${course.instructor}`;
+      document.getElementById('drawer-summary').textContent = course.summary || '尚無課程簡介。';
+      document.getElementById('drawer-textbook').textContent = course.textbook || '教師自編講義';
 
-            registrations.unshift(newRecord);
-            saveToLocalStorage();
+      // 快速切換其他課程按鈕
+      const quickNav = document.getElementById('drawer-quick-nav');
+      quickNav.innerHTML = '';
+      coursesData.forEach((c) => {
+        const btn = document.createElement('button');
+        const isCurrent = c.id === course.id;
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+          isCurrent
+            ? 'bg-white text-slate-900 shadow-sm'
+            : 'bg-white/15 hover:bg-white/25 text-white/90'
+        }`;
+        btn.textContent = `${c.day} · ${c.title.slice(0, 5)}`;
+        btn.addEventListener('click', () => selectCourseAndWalk(c.id));
+        quickNav.appendChild(btn);
+      });
 
-            document.getElementById('modal-reg-id').innerText = newRecord.id;
-            document.getElementById('modal-reg-name').innerText = newRecord.name;
-            document.getElementById('modal-reg-group').innerText = newRecord.group;
-            document.getElementById('success-modal').classList.remove('hidden');
+      // 渲染課綱週次進度清單
+      function updateSyllabusProgress() {
+        const listEl = document.getElementById('drawer-syllabus-list');
+        listEl.innerHTML = '';
+        const total = course.syllabus.length;
+        const doneCount = course.syllabus.filter((s) => s.done).length;
+        const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
-            document.getElementById('go-registration-form').reset();
-            document.getElementById('reg-group').value = '';
-            currentStep = 1;
-            updateStepUI();
-        }
+        document.getElementById('drawer-progress-text').textContent = `${doneCount}/${total} 單元 (${pct}%)`;
+        document.getElementById('drawer-progress-bar').style.width = `${pct}%`;
 
-        function closeModal() {
-            document.getElementById('success-modal').classList.add('hidden');
-        }
+        course.syllabus.forEach((item, idx) => {
+          const row = document.createElement('label');
+          row.className = `flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+            item.done
+              ? 'bg-emerald-50/70 border-emerald-200/80 text-slate-500'
+              : 'bg-white hover:bg-slate-50 border-slate-200/80 text-slate-700'
+          }`;
+          row.innerHTML = `
+            <input type="checkbox" ${item.done ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0" />
+            <div class="flex-1 text-xs leading-relaxed">
+              <span class="font-extrabold text-sky-700 mr-1.5">${item.week}</span>
+              <span class="${item.done ? 'line-through' : 'font-medium'}">${item.topic}</span>
+            </div>
+          `;
+          row.querySelector('input').addEventListener('change', (e) => {
+            course.syllabus[idx].done = e.target.checked;
+            saveCourses(coursesData);
+            updateSyllabusProgress();
+          });
+          listEl.appendChild(row);
+        });
+      }
+      updateSyllabusProgress();
 
-        function renderAdminTable() {
-            const tbody = document.getElementById('admin-table-body');
-            const searchKeyword = document.getElementById('admin-search').value.toLowerCase();
-            const selectedGroup = document.getElementById('admin-filter-group').value;
+      // 渲染評分比重條
+      const gradingEl = document.getElementById('drawer-grading-bars');
+      gradingEl.innerHTML = '';
+      (course.grading || []).forEach((g) => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+            <span>${g.label}</span>
+            <span>${g.weight}%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
+            <div class="h-full ${g.color || 'bg-sky-500'} rounded-full" style="width: ${g.weight}%"></div>
+          </div>
+        `;
+        gradingEl.appendChild(div);
+      });
 
-            tbody.innerHTML = '';
+      // 個人修課筆記
+      const notesArea = document.getElementById('drawer-notes');
+      const savedBadge = document.getElementById('note-saved-badge');
+      notesArea.value = course.notes || '';
+      notesArea.oninput = () => {
+        course.notes = notesArea.value;
+        saveCourses(coursesData);
+        savedBadge.style.opacity = '1';
+        clearTimeout(notesArea._saveTimer);
+        notesArea._saveTimer = setTimeout(() => {
+          savedBadge.style.opacity = '0';
+        }, 1200);
+      };
+    }
 
-            const filtered = registrations.filter(item => {
-                const matchSearch = item.name.toLowerCase().includes(searchKeyword) ||
-                                    item.phone.includes(searchKeyword) ||
-                                    item.id.toLowerCase().includes(searchKeyword);
-                const matchGroup = selectedGroup === '' || item.group === selectedGroup;
-                return matchSearch && matchGroup;
+    document.getElementById('btn-close-drawer').addEventListener('click', () => {
+      syllabusDrawer.classList.add('translate-x-full');
+      selectedCourseId = null;
+      buildingObjects.forEach((obj) => obj.tagEl.classList.remove('active'));
+    });
+
+    // 星期篩選膠囊互動
+    function applyDayFilterVisuals() {
+      document.querySelectorAll('.day-pill').forEach((btn) => {
+        const isMatch = btn.dataset.day === activeDayFilter;
+        btn.className = isMatch
+          ? 'day-pill active px-2.5 py-1 rounded-xl text-xs font-bold transition bg-sky-600 text-white shadow-sm'
+          : 'day-pill px-2.5 py-1 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-sky-50';
+      });
+
+      buildingObjects.forEach((obj) => {
+        const visible = activeDayFilter === 'ALL' || obj.course.day === activeDayFilter;
+        obj.tagEl.classList.toggle('dimmed', !visible);
+      });
+    }
+
+    document.getElementById('day-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('.day-pill');
+      if (!btn) return;
+      activeDayFilter = btn.dataset.day;
+      applyDayFilterVisuals();
+      showToast(activeDayFilter === 'ALL' ? '顯示全部學期課程建築' : `已篩選「${activeDayFilter}」上課系館`);
+    });
+
+    // 角色互動按鈕
+    document.getElementById('btn-action-wave').addEventListener('click', () => {
+      triggerPlayerEmote('wave');
+      showToast('自己開心地向大家揮了揮手！');
+    });
+
+    document.getElementById('btn-action-cheer').addEventListener('click', () => {
+      triggerPlayerEmote('cheer');
+      showToast('自己充滿幹勁地跳了一下！');
+    });
+
+    document.getElementById('btn-toggle-pace').addEventListener('click', () => {
+      playerState.isRunning = !playerState.isRunning;
+      document.getElementById('pace-icon').textContent = playerState.isRunning ? '🏃' : '🚶';
+      document.getElementById('pace-label').textContent = playerState.isRunning ? '慢跑中' : '步行中';
+      showToast(playerState.isRunning ? '切換為校園慢跑模式（移動速度提升）' : '切換為悠閒散步模式');
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      cameraTransition.targetLookAt.set(0, 2, 0);
+      cameraTransition.targetCamPos.set(0, 44, 62);
+      cameraTransition.active = true;
+    });
+
+    // 週間課表總覽彈窗
+    const timetableModal = document.getElementById('timetable-modal');
+    function openTimetableModal() {
+      const grid = document.getElementById('timetable-grid');
+      grid.innerHTML = '';
+      const days = ['週一', '週二', '週三', '週四', '週五'];
+
+      days.forEach((day) => {
+        const col = document.createElement('div');
+        col.className = 'bg-slate-50/90 rounded-2xl p-3 border border-slate-200/70 flex flex-col gap-2.5';
+        const dayCourses = coursesData.filter((c) => c.day === day);
+        col.innerHTML = `
+          <div class="flex items-center justify-between pb-1.5 border-b border-slate-200/80">
+            <span class="text-sm font-black text-slate-800">${day}</span>
+            <span class="text-[11px] font-bold text-slate-400">${dayCourses.length} 門課</span>
+          </div>
+        `;
+        if (dayCourses.length === 0) {
+          col.innerHTML += `<div class="py-8 text-center text-xs text-slate-400 font-medium">本日無排課</div>`;
+        } else {
+          dayCourses.forEach((c) => {
+            const card = document.createElement('button');
+            card.className = 'text-left bg-white hover:bg-sky-50/60 rounded-xl p-3 border border-slate-200/80 shadow-sm transition group';
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md text-white" style="background:${c.accentHex}">${c.time}</span>
+                <span class="text-[11px] font-bold text-slate-400">${c.credits}學分</span>
+              </div>
+              <div class="text-sm font-black text-slate-800 group-hover:text-sky-700 transition">${c.title}</div>
+              <div class="text-[11px] text-slate-500 font-medium mt-1">${c.buildingName} ${c.room} · ${c.instructor}</div>
+            `;
+            card.addEventListener('click', () => {
+              timetableModal.classList.add('hidden');
+              timetableModal.classList.remove('flex');
+              selectCourseAndWalk(c.id);
             });
+            col.appendChild(card);
+          });
+        }
+        grid.appendChild(col);
+      });
 
-            let danCount = 0, kyuCount = 0, beginnerCount = 0;
-            registrations.forEach(r => {
-                if (r.group.includes('段')) danCount++;
-                else if (r.group.includes('組') && !r.group.includes('己') && !r.group.includes('幼兒')) kyuCount++;
-                else beginnerCount++;
-            });
+      const totalCredits = coursesData.reduce((acc, c) => acc + Number(c.credits || 0), 0);
+      document.getElementById('timetable-stats').textContent = `本學期共修習 ${coursesData.length} 門課程，合計 ${totalCredits} 學分`;
 
-            document.getElementById('stat-total').innerText = registrations.length;
-            document.getElementById('stat-dan').innerText = danCount;
-            document.getElementById('stat-kyu').innerText = kyuCount;
-            document.getElementById('stat-beginner').innerText = beginnerCount;
+      timetableModal.classList.remove('hidden');
+      timetableModal.classList.add('flex');
+    }
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-gray-400"><i class="fa-solid fa-inbox text-3xl mb-2 block"></i>目前無符合條件的報名紀錄</td></tr>`;
-                return;
-            }
+    document.getElementById('btn-timetable').addEventListener('click', openTimetableModal);
+    document.getElementById('btn-close-timetable').addEventListener('click', () => {
+      timetableModal.classList.add('hidden');
+      timetableModal.classList.remove('flex');
+    });
 
-            filtered.forEach(item => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-amber-50/40 transition border-b";
-                tr.innerHTML = `
-                    <td class="p-3.5 pl-5 font-mono font-bold text-go-wooddark text-xs">${item.id}</td>
-                    <td class="p-3.5"><span class="font-bold text-gray-900 block">${item.name}</span><span class="text-xs text-gray-400">${item.gender}</span></td>
-                    <td class="p-3.5"><span class="inline-block px-2.5 py-1 bg-amber-100 text-amber-900 rounded-md text-xs font-semibold mb-1">${item.group}</span><span class="text-xs text-gray-500 block">棋力: ${item.rank}</span></td>
-                    <td class="p-3.5 text-xs text-gray-700">${item.phone}</td>
-                    <td class="p-3.5 text-xs text-gray-600">${item.club}</td>
-                    <td class="p-3.5 text-xs text-gray-400 font-mono">${item.time}</td>
-                    <td class="p-3.5 pr-5 text-right"><button onclick="deleteRecord('${item.id}')" class="text-red-500 hover:text-red-700 p-1 rounded transition text-xs" title="刪除"><i class="fa-solid fa-trash-can"></i></button></td>
-                `;
-                tbody.appendChild(tr);
-            });
+    document.getElementById('btn-reset-demo-data').addEventListener('click', () => {
+      coursesData = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+      saveCourses(coursesData);
+      rebuildAllCourseBuildings();
+      openTimetableModal();
+      showToast('已重設為預設學期課表');
+    });
+
+    // 新增 / 編輯課程彈窗
+    const editorModal = document.getElementById('course-editor-modal');
+    const editorForm = document.getElementById('course-editor-form');
+
+    function openCourseEditor(course = null) {
+      const isEdit = !!course;
+      document.getElementById('editor-modal-title').textContent = isEdit ? `編輯課程：${course.title}` : '新增校園課程建築';
+      document.getElementById('edit-course-id').value = isEdit ? course.id : '';
+      document.getElementById('edit-title').value = isEdit ? course.title : '';
+      document.getElementById('edit-day').value = isEdit ? course.day : '週一';
+      document.getElementById('edit-time').value = isEdit ? course.time : '09:10–12:00';
+      document.getElementById('edit-room').value = isEdit ? `${course.buildingName} ${course.room}`.trim() : '';
+      document.getElementById('edit-instructor').value = isEdit ? course.instructor : '';
+      document.getElementById('edit-credits').value = isEdit ? course.credits : 3;
+      document.getElementById('edit-summary').value = isEdit ? (course.summary || '') : '';
+      document.getElementById('edit-textbook').value = isEdit ? (course.textbook || '') : '';
+      document.getElementById('edit-syllabus-lines').value = isEdit
+        ? course.syllabus.map((s) => s.topic).join('\n')
+        : '第1–3週：課程導論與基礎概念\n第4–7週：核心方法與實務案例\n第8–9週：期中專題報告\n第10–16週：進階應用與期末成果展示';
+
+      const delBtn = document.getElementById('btn-delete-course');
+      if (isEdit && coursesData.length > 1) {
+        delBtn.classList.remove('hidden');
+      } else {
+        delBtn.classList.add('hidden');
+      }
+
+      editorModal.classList.remove('hidden');
+      editorModal.classList.add('flex');
+    }
+
+    document.getElementById('btn-add-course').addEventListener('click', () => openCourseEditor(null));
+    document.getElementById('btn-edit-current-course').addEventListener('click', () => {
+      const c = coursesData.find((item) => item.id === selectedCourseId);
+      if (c) openCourseEditor(c);
+    });
+
+    function closeEditorModal() {
+      editorModal.classList.add('hidden');
+      editorModal.classList.remove('flex');
+    }
+    document.getElementById('btn-close-editor').addEventListener('click', closeEditorModal);
+    document.getElementById('btn-cancel-editor').addEventListener('click', closeEditorModal);
+
+    document.getElementById('btn-delete-course').addEventListener('click', () => {
+      const id = document.getElementById('edit-course-id').value;
+      if (!id || coursesData.length <= 1) return;
+      coursesData = coursesData.filter((c) => c.id !== id);
+      saveCourses(coursesData);
+      rebuildAllCourseBuildings();
+      closeEditorModal();
+      syllabusDrawer.classList.add('translate-x-full');
+      selectedCourseId = null;
+      showToast('已移除該課程與對應建築');
+    });
+
+    editorForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-course-id').value;
+      const roomRaw = document.getElementById('edit-room').value.trim();
+      const parts = roomRaw.split(/\s+/);
+      const buildingName = parts[0] || '綜合教學館';
+      const room = parts.slice(1).join(' ') || '101';
+
+      const lines = document.getElementById('edit-syllabus-lines').value
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const palette = [
+        { hex: '#ea580c', grad: 'from-orange-500 to-amber-600', arch: 'business' },
+        { hex: '#2563eb', grad: 'from-blue-600 to-indigo-700', arch: 'science' },
+        { hex: '#0891b2', grad: 'from-cyan-600 to-teal-700', arch: 'tech' },
+        { hex: '#0d9488', grad: 'from-emerald-600 to-teal-700', arch: 'library' },
+        { hex: '#e11d48', grad: 'from-rose-500 to-pink-600', arch: 'studio' },
+        { hex: '#7c3aed', grad: 'from-violet-600 to-purple-700', arch: 'clocktower' }
+      ];
+
+      if (id) {
+        const existing = coursesData.find((c) => c.id === id);
+        if (existing) {
+          existing.title = document.getElementById('edit-title').value.trim();
+          existing.day = document.getElementById('edit-day').value;
+          existing.time = document.getElementById('edit-time').value.trim();
+          existing.buildingName = buildingName;
+          existing.room = room;
+          existing.instructor = document.getElementById('edit-instructor').value.trim();
+          existing.credits = Number(document.getElementById('edit-credits').value) || 3;
+          existing.summary = document.getElementById('edit-summary').value.trim();
+          existing.textbook = document.getElementById('edit-textbook').value.trim();
+          existing.syllabus = lines.map((topic, idx) => ({
+            week: existing.syllabus[idx]?.week || `單元 ${idx + 1}`,
+            topic,
+            done: existing.syllabus[idx]?.done || false
+          }));
+        }
+      } else {
+        const stylePick = palette[coursesData.length % palette.length];
+        const newId = 'c-' + Date.now();
+        coursesData.push({
+          id: newId,
+          title: document.getElementById('edit-title').value.trim(),
+          day: document.getElementById('edit-day').value,
+          time: document.getElementById('edit-time').value.trim(),
+          credits: Number(document.getElementById('edit-credits').value) || 3,
+          buildingName,
+          room,
+          instructor: document.getElementById('edit-instructor').value.trim(),
+          archType: stylePick.arch,
+          accentHex: stylePick.hex,
+          bannerGradient: stylePick.grad,
+          summary: document.getElementById('edit-summary').value.trim(),
+          textbook: document.getElementById('edit-textbook').value.trim() || '教師自編教材',
+          grading: [
+            { label: '平時作業與課堂參與', weight: 30, color: 'bg-sky-500' },
+            { label: '期中評量', weight: 30, color: 'bg-indigo-500' },
+            { label: '期末專題報告', weight: 40, color: 'bg-amber-500' }
+          ],
+          syllabus: lines.map((topic, idx) => ({
+            week: `單元 ${idx + 1}`,
+            topic,
+            done: false
+          })),
+          notes: ''
+        });
+      }
+
+      saveCourses(coursesData);
+      rebuildAllCourseBuildings();
+      closeEditorModal();
+      if (id && selectedCourseId === id) {
+        const updated = coursesData.find((c) => c.id === id);
+        if (updated) renderSyllabusDrawer(updated);
+      }
+      showToast(id ? '已更新課程與課綱內容' : '已成功新增課程與對應 3D 建築！');
+    });
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-text').textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-2');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    /**
+     * ============================================================================
+     * 8. 3D 畫布點擊與觸控射線偵測 (建築 / NPC / 校園地面)
+     * ============================================================================
+     */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      // 區分拖曳旋轉與單純點擊
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+
+      // 1. 優先檢測是否點擊課程建築
+      const buildingHits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (buildingHits.length > 0) {
+        const courseId = buildingHits[0].object.userData.courseId;
+        if (courseId) {
+          selectCourseAndWalk(courseId);
+          return;
+        }
+      }
+
+      // 2. 檢測是否點擊校園師生 NPC
+      const npcHits = raycaster.intersectObjects(npcInteractiveMeshes, false);
+      if (npcHits.length > 0) {
+        const npcIdx = npcHits[0].object.userData.npcIndex;
+        if (typeof npcIdx === 'number') {
+          showNpcSpeechBubble(npcIdx);
+          return;
+        }
+      }
+
+      // 3. 點擊校園地面或步道 -> 移動主角「自己」前往該點
+      const groundHits = raycaster.intersectObjects(clickableGroundMeshes, false);
+      if (groundHits.length > 0) {
+        const pt = groundHits[0].point;
+        movePlayerTo(pt.x, pt.z, '校園漫步中');
+        spawnStepParticle(pt, 0x38bdf8);
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 9. 主渲染迴圈、空間邊界嚴格限制與 3D-to-2D 標籤投影
+     * ============================================================================
+     */
+    const clock = new THREE.Clock();
+    const tempVec = new THREE.Vector3();
+
+    function projectToScreen(worldPos, el) {
+      tempVec.copy(worldPos);
+      tempVec.project(camera);
+      if (tempVec.z > 1) {
+        el.style.display = 'none';
+        return;
+      }
+      el.style.display = '';
+      const x = (tempVec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-(tempVec.y * 0.5) + 0.5) * window.innerHeight;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // 1. 攝影機平滑過渡
+      if (cameraTransition.active) {
+        camera.position.lerp(cameraTransition.targetCamPos, 0.08);
+        controls.target.lerp(cameraTransition.targetLookAt, 0.1);
+        if (
+          camera.position.distanceTo(cameraTransition.targetCamPos) < 0.25 &&
+          controls.target.distanceTo(cameraTransition.targetLookAt) < 0.15
+        ) {
+          cameraTransition.active = false;
+        }
+      }
+
+      controls.update();
+
+      // 2. 嚴格限制攝影機目標點與高度不出界
+      controls.target.x = THREE.MathUtils.clamp(controls.target.x, -38, 38);
+      controls.target.z = THREE.MathUtils.clamp(controls.target.z, -38, 38);
+      controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.5, 14);
+      if (camera.position.y < 3.5) camera.position.y = 3.5;
+
+      // 3. 雲朵與櫻花花瓣動畫
+      clouds.forEach((c) => {
+        c.position.x += c.userData.speed * dt;
+        if (c.position.x > 85) c.position.x = -85;
+      });
+
+      for (let i = 0; i < sakuraCount; i++) {
+        const p = sakuraData[i];
+        p.y -= p.vy * dt;
+        p.x += (p.vx + Math.sin(elapsed * 1.4 + p.phase) * 0.45) * dt;
+        p.z += Math.cos(elapsed * 1.2 + p.phase) * 0.35 * dt;
+        if (p.y < 0.15) {
+          p.y = 25 + Math.random() * 5;
+          p.x = (Math.random() - 0.5) * 85;
+          p.z = (Math.random() - 0.5) * 85;
+        }
+        dummyObj.position.set(p.x, p.y, p.z);
+        dummyObj.rotation.set(elapsed * p.rotSpeed, p.phase + elapsed, elapsed * 0.8);
+        dummyObj.updateMatrix();
+        sakuraMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      sakuraMesh.instanceMatrix.needsUpdate = true;
+
+      // 4. 更新主角「自己」移動與肢體動畫
+      const toTarget = new THREE.Vector3().subVectors(playerState.targetPos, playerGroup.position);
+      toTarget.y = 0;
+      const dist = toTarget.length();
+
+      if (dist > 0.18) {
+        playerState.moving = true;
+        const speed = playerState.isRunning ? 12.5 : 7.2;
+        const step = Math.min(dist, speed * dt);
+        toTarget.normalize();
+        playerGroup.position.addScaledVector(toTarget, step);
+
+        // 平滑轉向目標方向
+        const targetAngle = Math.atan2(toTarget.x, toTarget.z);
+        let diff = targetAngle - playerGroup.rotation.y;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        playerGroup.rotation.y += diff * Math.min(1, dt * 12);
+
+        // 擺動四肢
+        playerState.walkCycle += dt * (playerState.isRunning ? 16 : 10);
+        const swing = Math.sin(playerState.walkCycle) * (playerState.isRunning ? 0.85 : 0.55);
+        playerRig.leftLegPivot.rotation.x = swing;
+        playerRig.rightLegPivot.rotation.x = -swing;
+        playerRig.leftArmPivot.rotation.x = -swing * 0.8;
+        playerRig.rightArmPivot.rotation.x = swing * 0.8;
+        playerGroup.position.y = Math.abs(Math.sin(playerState.walkCycle)) * 0.14;
+
+        if (Math.random() < 0.25) {
+          spawnStepParticle(playerGroup.position, 0xfbbf24);
+        }
+      } else {
+        if (playerState.moving) {
+          playerState.moving = false;
+          document.getElementById('avatar-status-text').textContent = playerState.destinationLabel;
+          triggerPlayerEmote('cheer');
+        }
+        playerGroup.position.y = 0;
+        playerRig.leftLegPivot.rotation.x *= 0.8;
+        playerRig.rightLegPivot.rotation.x *= 0.8;
+
+        // 處理揮手 / 跳躍表情動作
+        if (playerState.emoteTimer > 0) {
+          playerState.emoteTimer -= dt;
+          if (playerState.emoteType === 'wave') {
+            playerRig.rightArmPivot.rotation.z = -2.5;
+            playerRig.rightArmPivot.rotation.x = Math.sin(elapsed * 14) * 0.35;
+            playerRig.leftArmPivot.rotation.x *= 0.8;
+          } else if (playerState.emoteType === 'cheer') {
+            playerGroup.position.y = Math.abs(Math.sin(elapsed * 9)) * 0.55;
+            playerRig.leftArmPivot.rotation.z = 2.4;
+            playerRig.rightArmPivot.rotation.z = -2.4;
+          }
+        } else {
+          playerRig.rightArmPivot.rotation.z *= 0.8;
+          playerRig.leftArmPivot.rotation.z *= 0.8;
+          playerRig.rightArmPivot.rotation.x *= 0.8;
+          playerRig.leftArmPivot.rotation.x *= 0.8;
+        }
+      }
+
+      // 主角腳底光環呼吸脈動
+      const ringScale = 1 + Math.sin(elapsed * 4) * 0.08;
+      playerRing.scale.set(ringScale, ringScale, 1);
+
+      // 5. 更新腳步粒子
+      for (let i = stepParticles.length - 1; i >= 0; i--) {
+        const sp = stepParticles[i];
+        sp.life -= dt;
+        sp.mesh.position.y += sp.vy * dt;
+        sp.mesh.material.opacity = Math.max(0, sp.life / 0.65);
+        sp.mesh.scale.setScalar(Math.max(0.1, sp.life / 0.65));
+        if (sp.life <= 0) {
+          scene.remove(sp.mesh);
+          sp.mesh.material.dispose();
+          stepParticles.splice(i, 1);
+        }
+      }
+
+      // 6. 更新校園師生 NPC 漫步與對話氣泡
+      npcList.forEach((npc) => {
+        if (npc.pauseTimer > 0) {
+          npc.pauseTimer -= dt;
+          npc.rig.leftLegPivot.rotation.x *= 0.8;
+          npc.rig.rightLegPivot.rotation.x *= 0.8;
+          npc.rig.leftArmPivot.rotation.x *= 0.8;
+          npc.rig.rightArmPivot.rotation.x *= 0.8;
+          return;
         }
 
-        function deleteRecord(id) {
-            if (confirm(`確定要刪除報名編號 [${id}] 的報名資料嗎？`)) {
-                registrations = registrations.filter(r => r.id !== id);
-                saveToLocalStorage();
-                renderAdminTable();
-            }
-        }
+        const prevX = npc.group.position.x;
+        const prevZ = npc.group.position.z;
+        npc.orbitAngle += npc.orbitSpeed * dt;
+        const nx = Math.cos(npc.orbitAngle) * npc.orbitRadius;
+        const nz = Math.sin(npc.orbitAngle) * npc.orbitRadius;
+        npc.group.position.set(nx, 0, nz);
 
-        function exportToCSV() {
-            if (registrations.length === 0) {
-                alert('目前沒有可匯出的報名資料！');
-                return;
-            }
-            let csvContent = "\uFEFF報名編號,選手姓名,性別,出生年月日,身分證字號,手機號碼,Email,現有棋力,報名組別,所屬單位,緊急聯絡人,緊急聯絡電話,報名時間,備註\n";
-            registrations.forEach(r => {
-                const row = [`"${r.id}"`,`"${r.name}"`,`"${r.gender}"`,`"${r.dob}"`,`"${r.idcard}"`,`"${r.phone}"`,`"${r.email}"`,`"${r.rank}"`,`"${r.group}"`,`"${r.club}"`,`"${r.emergencyName}"`,`"${r.emergencyPhone}"`,`"${r.time}"`,`"${r.notes.replace(/"/g, '""')}"`];
-                csvContent += row.join(",") + "\n";
-            });
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.setAttribute("href", url);
-            link.setAttribute("download", `2026圍棋錦標賽報名名單_${new Date().toISOString().slice(0,10)}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+        const heading = Math.atan2(nx - prevX, nz - prevZ);
+        npc.group.rotation.y = heading;
+
+        npc.walkCycle += dt * 7.5;
+        const sw = Math.sin(npc.walkCycle) * 0.45;
+        npc.rig.leftLegPivot.rotation.x = sw;
+        npc.rig.rightLegPivot.rotation.x = -sw;
+        npc.rig.leftArmPivot.rotation.x = -sw * 0.75;
+        npc.rig.rightArmPivot.rotation.x = sw * 0.75;
+      });
+
+      if (activeNpcBubble) {
+        activeNpcBubble.timer -= dt;
+        if (activeNpcBubble.timer <= 0) {
+          if (activeNpcBubble.el.parentNode) {
+            activeNpcBubble.el.parentNode.removeChild(activeNpcBubble.el);
+          }
+          activeNpcBubble = null;
+        } else {
+          const bPos = activeNpcBubble.npc.group.position.clone().add(new THREE.Vector3(0, 2.95, 0));
+          projectToScreen(bPos, activeNpcBubble.el);
         }
-    </script>
+      }
+
+      // 7. 投影所有課程建築與主角「自己」的 3D 標籤
+      buildingObjects.forEach((obj) => {
+        const anchor = obj.group.position.clone();
+        anchor.y = obj.roofHeight + 0.8;
+        projectToScreen(anchor, obj.tagEl);
+      });
+
+      const playerLabelPos = playerGroup.position.clone();
+      playerLabelPos.y += 2.75;
+      projectToScreen(playerLabelPos, playerTagEl);
+
+      renderer.render(scene, camera);
+    }
+
+    // 視窗尺寸自適應
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 初始化建立建築並啟動動畫迴圈
+    window.onload = function () {
+      rebuildAllCourseBuildings();
+      animate();
+    };
+  </script>
 </body>
 </html>
